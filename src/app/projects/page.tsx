@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import { ProjectCard, ProjectCardPlaceholder, type Project } from '@/components/ui/project-card'
+import { ProjectCard, type Project } from '@/components/ui/project-card'
 
 /**
  * Every project gets the identical card. Copy for the live ones is taken
@@ -42,6 +42,16 @@ const PROJECTS: Project[] = [
   },
   {
     rank: 4,
+    name: 'Select Creators',
+    href: 'https://github.com/shifulaboratories/creators',
+    status: 'live',
+    tagline: 'The free, open-source handbook for the creator economy. Every claim sourced.',
+    accent: ['#8b9cff', '#c3a6ff'],
+    icon: '/projects/creators.png',
+    tags: ['web', 'open source'],
+  },
+  {
+    rank: 5,
     name: 'Charades',
     href: '/charades',
     status: 'soon',
@@ -53,7 +63,7 @@ const PROJECTS: Project[] = [
     tags: ['iOS', 'open source'],
   },
   {
-    rank: 5,
+    rank: 6,
     name: 'Imposter',
     href: '/imposter',
     status: 'soon',
@@ -95,7 +105,6 @@ export default function ProjectsPage() {
           {PROJECTS.map((project, i) => (
             <ProjectCard key={project.name} project={project} index={i} />
           ))}
-          <ProjectCardPlaceholder index={PROJECTS.length} />
         </div>
       </main>
     </div>

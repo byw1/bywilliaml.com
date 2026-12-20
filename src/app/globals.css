@@ -96,23 +96,7 @@ body {
   }
 }
 
-/* Guest wall: each new name rises into place, staggered by its position. The
-   delay is set inline on the element. */
-@keyframes guest-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.guest-card {
-  animation: guest-card-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Birthday page: the invite copy settles in on load. */
+/* Page headers: the copy settles in on load. */
 @keyframes invite-rise {
   from {
     opacity: 0;
@@ -128,13 +112,12 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .guest-card,
   .invite-rise {
     animation: none;
   }
 }
 
-/* Birthday page: sections rise as they reach the fold. The delay is set inline
+/* Sections rise as they reach the fold. The delay is set inline
    so a row of cards staggers. */
 .reveal {
   opacity: 0;
@@ -148,29 +131,10 @@ body {
   transform: none;
 }
 
-/* Countdown: each number rolls up as it changes. Keyed on the value, so the
-   animation restarts by remounting rather than by tracking the old digit. */
-@keyframes countdown-tick {
-  from {
-    opacity: 0;
-    transform: translateY(70%);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.countdown-tick {
-  animation: countdown-tick 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     opacity: 1;
     transform: none;
     transition: none;
-  }
-  .countdown-tick {
-    animation: none;
   }
 }

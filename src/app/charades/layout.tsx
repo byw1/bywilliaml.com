@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from 'next/font/google'
+import { MotionSettings } from '@/components/ui/motion-settings'
 import { Footer, Nav } from '@/components/charades/chrome'
 import './charades.css'
 
@@ -33,7 +34,7 @@ export default function CharadesLayout({ children }: Readonly<{ children: React.
   return (
     <div className={`charades ${display.variable} ${body.variable}`}>
       <Nav />
-      {children}
+      <MotionSettings>{children}</MotionSettings>
       <Footer />
     </div>
   )

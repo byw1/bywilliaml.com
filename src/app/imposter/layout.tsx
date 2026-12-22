@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from 'next/font/google'
+import { MotionSettings } from '@/components/ui/motion-settings'
 import { Footer, Nav } from '@/components/imposter/chrome'
 import './imposter.css'
 
@@ -33,7 +34,7 @@ export default function ImposterLayout({ children }: Readonly<{ children: React.
   return (
     <div className={`imposter ${display.variable} ${body.variable}`}>
       <Nav />
-      {children}
+      <MotionSettings>{children}</MotionSettings>
       <Footer />
     </div>
   )

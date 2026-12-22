@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next"
+import { MotionSettings } from "@/components/ui/motion-settings"
 import { DateFlow } from "./date-flow"
 
 const title = "will you go on a date with me?"
@@ -19,5 +20,9 @@ export const viewport: Viewport = {
 }
 
 export default function DatePage() {
-  return <DateFlow />
+  return (
+    <MotionSettings>
+      <DateFlow />
+    </MotionSettings>
+  )
 }

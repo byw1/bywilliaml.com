@@ -1,30 +1,19 @@
 'use client'
 
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
 import { ArrowDown } from 'lucide-react'
 import { GithubMark } from './github-mark'
+import { PreloadScene } from '@/components/three/preload'
 import { DexSticker } from './dex-sticker'
 import { AppStoreButton } from './app-store-button'
 import { GITHUB_URL } from './data'
+import { SceneBoundary } from '@/components/games/scene-boundary'
 
-// three and drei are a big bundle and touch the browser on import, so the
-// scene loads only in the browser, after the page has decided it wants motion.
-const DexScene = dynamic(() => import('./dex-scene'), { ssr: false, loading: () => <StickerFallback /> })
-
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  componentDidCatch(error: unknown) {
-    console.error('Dex scene failed to render', error)
-  }
-  render() {
-    return this.state.failed ? <StickerFallback /> : this.props.children
-  }
-}
+// three is a big bundle and touches the browser on import, so the sticker shows
+// first and the 3D Dex takes over once it has been drawn.
+const DexScene = dynamic(() => import('./dex-scene'), { ssr: false })
 
 function StickerFallback() {
   return (
@@ -42,6 +31,8 @@ export function Hero() {
   const [visible, setVisible] = useState(true)
   const [fonts, setFonts] = useState<{ display: string; body: string } | null>(null)
   const [pokes, setPokes] = useState(0)
+  const [ready, setReady] = useState(false)
+  const onReady = useCallback(() => setReady(true), [])
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -71,52 +62,38 @@ export function Hero() {
 
   return (
     <section ref={section} className="relative flex min-h-[100svh] flex-col overflow-hidden pt-24">
+      <PreloadScene name="charades" />
       <div aria-hidden className="cr-hero-glow pointer-events-none absolute inset-0" />
       <div aria-hidden className="cr-grid pointer-events-none absolute inset-0" />
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center px-4 text-center sm:px-6">
-        <motion.p
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="cr-chip"
-        >
+        <p className="hero-in cr-chip">
           <span className="size-2 rounded-full bg-[var(--cr-green)] shadow-[0_0_12px_var(--cr-green)]" />
           Free · offline · no ads · no accounts
-        </motion.p>
+        </p>
 
         <h1 className="cr-display mt-6 text-[clamp(2.9rem,9vw,7.5rem)] leading-[0.9] tracking-[-0.04em]">
-          <motion.span
-            className="block"
-            initial={{ opacity: 0, y: 40, rotate: -3 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
-            transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 0.1 }}
-          >
+          <span className="hero-pop block" style={{ ['--tilt' as string]: '-3deg', animationDelay: '0.1s' }}>
             Phone on your
-          </motion.span>
-          <motion.span
-            className="relative mt-3 inline-block sm:mt-4"
-            initial={{ opacity: 0, y: 40, rotate: 3 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
-            transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 0.22 }}
-          >
+          </span>
+          <span className="hero-pop relative mt-3 inline-block sm:mt-4" style={{ ['--tilt' as string]: '3deg', animationDelay: '0.22s' }}>
             <span className="cr-sticker-text">forehead.</span>
-          </motion.span>
+          </span>
         </h1>
 
         <div className="relative -my-4 h-[min(60vh,560px)] w-screen sm:-my-8">
-          {mode === '3d' && fonts ? (
-            <SceneBoundary>
+          {!ready && <StickerFallback />}
+          {mode === '3d' && fonts && (
+            <SceneBoundary fallback={ready ? <StickerFallback /> : null}>
               <DexScene
                 eventSource={section}
                 family={fonts.display}
                 bodyFamily={fonts.body}
                 active={visible}
                 onPoke={() => setPokes((p) => p + 1)}
+                onReady={onReady}
               />
             </SceneBoundary>
-          ) : (
-            <StickerFallback />
           )}
 
           {/* Shouts from the room, popping in around Dex. */}
@@ -140,28 +117,18 @@ export function Hero() {
           ) : null}
         </div>
 
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.45 }}
-          className="relative z-10 max-w-xl text-balance text-base text-white/70 sm:text-lg"
-        >
+        <p className="hero-in relative z-10 max-w-xl text-balance text-base text-white/70 sm:text-lg" style={{ animationDelay: '0.45s' }}>
           Your friends yell clues. You guess. Make decks about your own people, inside jokes and all, and
           share them with a QR code. Seventeen decks free from the start.
-        </motion.p>
+        </p>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.55 }}
-          className="relative z-10 mt-7 flex flex-wrap items-center justify-center gap-3"
-        >
+        <div className="hero-in relative z-10 mt-7 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: '0.55s' }}>
           <AppStoreButton />
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="cr-btn cr-btn-glass">
             <GithubMark />
             Open source on GitHub
           </a>
-        </motion.div>
+        </div>
 
         <p className="relative z-10 mt-4 text-xs text-white/40">Tip: poke Dex.</p>
 

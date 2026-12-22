@@ -401,6 +401,7 @@ export default function TableScene({
   pile,
   win,
   reduced,
+  onReady,
 }: {
   player: Card[]
   dealer: Card[]
@@ -413,6 +414,7 @@ export default function TableScene({
   /** Goes up by one on every win. */
   win: number
   reduced: boolean
+  onReady: () => void
 }) {
   const spots = useMemo(() => chipSpots(bank, pile), [bank, pile])
   return (
@@ -422,6 +424,7 @@ export default function TableScene({
       shadows="percentage"
       camera={{ position: [0, 6, 5], fov: 34 }}
       gl={{ antialias: true, alpha: true }}
+      onReady={onReady}
       style={{ position: 'absolute', inset: 0 }}
     >
       <Rig />

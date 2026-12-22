@@ -7,6 +7,7 @@ import { ArrowLeft, Coins } from 'lucide-react'
 import { FlatTable } from '@/components/blackjack/flat-table'
 import { CoinCounter } from '@/components/games/coin-counter'
 import { SceneBoundary } from '@/components/games/scene-boundary'
+import { PreloadScene } from '@/components/three/preload'
 import { useReducedMotionSetting, useSceneMode } from '@/components/games/use-scene-mode'
 import { buildDeck, cardName, handTotal, isBlackjack, settle, type Card, type Outcome } from '@/lib/blackjack/game'
 import { playSound } from '@/lib/sound'
@@ -48,6 +49,31 @@ const BUTTON =
 const PRIMARY = `${BUTTON} bg-white text-black hover:bg-white/85`
 const SECONDARY = `${BUTTON} border border-white/20 bg-black/60 text-white backdrop-blur hover:bg-white/15`
 
+/**
+ * The empty table, until the 3D one is drawn over it. It is sized the way the
+ * 3D camera frames the table (Rig in table-scene.tsx): by width on phones, by
+ * height elsewhere. The camera sits 22px low at every size and the picture's
+ * share of that grows with it, hence the odd offsets. Take new pictures if the
+ * table changes.
+ */
+function TablePicture({ hidden }: { hidden: boolean }) {
+  return (
+    <picture>
+      <source media="(max-aspect-ratio: 4/5)" srcSet="/games/blackjack-tall.webp" width={780} height={1688} />
+      <img
+        src="/games/blackjack-wide.webp"
+        alt=""
+        width={1920}
+        height={1200}
+        fetchPriority="high"
+        className={`absolute left-1/2 top-[calc(47.7%+27px)] h-[calc((100%-205px)*1.205)] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 [@media(max-aspect-ratio:4/5)]:top-[calc(50%+22px-5.8vw)] [@media(max-aspect-ratio:4/5)]:h-auto [@media(max-aspect-ratio:4/5)]:w-full [@media(max-height:500px)]:hidden ${
+          hidden ? 'opacity-0 delay-300' : ''
+        }`}
+      />
+    </picture>
+  )
+}
+
 export default function BlackjackPage() {
   const mode = useSceneMode()
   const reduced = useReducedMotionSetting()
@@ -62,6 +88,7 @@ export default function BlackjackPage() {
   /** Coins sitting in the bet circle while a round is live or just settled. */
   const [pile, setPile] = useState(0)
   const [win, setWin] = useState(0)
+  const [tableReady, setTableReady] = useState(false)
   const deck = useRef<Card[]>([])
   // The opening hand never collected a stake, so it settles for profit only.
   const staked = useRef(false)
@@ -134,12 +161,17 @@ export default function BlackjackPage() {
     }
   }
 
-  // The free opening hand, dealt once the page has settled.
+  const onTableReady = useCallback(() => setTableReady(true), [])
+
+  // The free opening hand, dealt once there is a table to deal it on.
+  const canDeal = tableReady || mode === 'flat'
   useEffect(() => {
-    const id = window.setTimeout(() => deal(5, true), 900)
+    if (round > 0) return
+    // Without a table by then, something is wrong with it: play on regardless.
+    const id = window.setTimeout(() => deal(5, true), canDeal ? 450 : 4000)
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [canDeal])
 
   const hit = () => {
     if (phase !== 'playing') return
@@ -179,10 +211,14 @@ export default function BlackjackPage() {
 
   return (
     <main className="relative flex min-h-[100dvh] flex-col justify-between overflow-hidden bg-black">
+      <PreloadScene name="blackjack" />
       <div className="absolute inset-0">
+        {mode !== 'flat' && <TablePicture hidden={tableReady} />}
         {mode === '3d' ? (
           <SceneBoundary fallback={flat}>
-            <TableScene player={player} dealer={dealer} swept={swept} round={round} bank={bank} pile={circle} win={win} reduced={reduced} />
+            <div className={`absolute inset-0 transition-opacity duration-300 ${tableReady ? 'opacity-100' : 'opacity-0'}`}>
+              <TableScene onReady={onTableReady} player={player} dealer={dealer} swept={swept} round={round} bank={bank} pile={circle} win={win} reduced={reduced} />
+            </div>
           </SceneBoundary>
         ) : (
           mode === 'flat' && flat

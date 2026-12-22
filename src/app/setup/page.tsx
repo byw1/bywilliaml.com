@@ -1,6 +1,7 @@
 import { pageMeta } from '@/lib/page-meta'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import { PreloadScene } from '@/components/three/preload'
 import { SetupView } from '@/components/setup/setup-view'
 
 export const metadata = pageMeta('Setup', "My desk, in 3D: the monitors, peripherals and chair I use every day and recommend.", '/setup')
@@ -20,6 +21,7 @@ export default function SetupPage() {
         </Link>
       </div>
 
+      <PreloadScene name="setup" />
       <main className="relative mx-auto w-full max-w-7xl px-4 pb-16 pt-20 sm:px-6">
         <header className="mb-8 px-1">
           <p className="invite-rise text-[11px] uppercase tracking-[0.3em] text-white/40">the workstation</p>

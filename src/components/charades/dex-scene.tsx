@@ -363,12 +363,14 @@ export default function DexScene({
   bodyFamily,
   active,
   onPoke,
+  onReady,
 }: {
   eventSource: RefObject<HTMLElement | null>
   family: string
   bodyFamily: string
   active: boolean
   onPoke: () => void
+  onReady: () => void
 }) {
   const scroll = useRef(0)
   useEffect(() => {
@@ -380,6 +382,7 @@ export default function DexScene({
   return (
     <SceneCanvas
       eventSource={eventSource}
+      onReady={onReady}
       frameloop={active ? 'always' : 'never'}
       camera={{ position: [0, 0.35, 6.4], fov: 38 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}

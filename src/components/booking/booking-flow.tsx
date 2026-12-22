@@ -70,6 +70,7 @@ export function BookingFlow({
     const first = new Date(Date.UTC(cursor.year, cursor.month, 1));
     const last = new Date(Date.UTC(cursor.year, cursor.month + 1, 0));
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marks the fetch below as started
     setLoading(true);
     setLoadError(null);
 

@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import { ensureMigrated, query, queryOne, transaction } from "../db";
+import { query, queryOne } from "../db";
 import { randomToken } from "../crypto";
 import {
   anyGoogleConnection,
@@ -68,40 +68,30 @@ export async function createBooking(request: BookingRequest): Promise<Booking> {
   const id = randomToken(12);
   const cancelToken = randomToken(24);
 
-  const reserved = await transaction(async (client) => {
-    // Serialise concurrent bookings on this link so the availability re-check
-    // above and the insert below can't interleave.
-    await client.query("SELECT pg_advisory_xact_lock($1)", [Number(type.id)]);
-
-    const existing = await client.query(
-      `SELECT 1 FROM bookings
-        WHERE booking_type_id = $1 AND starts_at = $2 AND status = 'confirmed'`,
-      [type.id, start],
-    );
-    if (existing.rowCount) {
-      throw new BookingError("That time was just booked by someone else.", 409);
-    }
-
-    const inserted = await client.query<Booking>(
-      `INSERT INTO bookings
-         (id, booking_type_id, starts_at, ends_at, invitee_name, invitee_email,
-          invitee_notes, invitee_time_zone, cancel_token)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING *`,
-      [
-        id,
-        type.id,
-        start,
-        end,
-        request.name,
-        request.email,
-        request.notes ?? null,
-        request.inviteeTimeZone ?? null,
-        cancelToken,
-      ],
-    );
-    return inserted.rows[0];
-  });
+  // One statement, so concurrent bookings can't interleave: the second one hits
+  // the partial unique index on (booking_type_id, starts_at) and comes back empty.
+  const reserved = await queryOne<Booking>(
+    `INSERT INTO bookings
+       (id, booking_type_id, starts_at, ends_at, invitee_name, invitee_email,
+        invitee_notes, invitee_time_zone, cancel_token)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+     ON CONFLICT (booking_type_id, starts_at) WHERE status = 'confirmed' DO NOTHING
+     RETURNING *`,
+    [
+      id,
+      type.id,
+      start,
+      end,
+      request.name,
+      request.email,
+      request.notes ?? null,
+      request.inviteeTimeZone ?? null,
+      cancelToken,
+    ],
+  );
+  if (!reserved) {
+    throw new BookingError("That time was just booked by someone else.", 409);
+  }
 
   try {
     const connection = await getConnection(type.host_connection_id);
@@ -140,8 +130,8 @@ export async function createBooking(request: BookingRequest): Promise<Booking> {
 
     const updated = await queryOne<Booking>(
       `UPDATE bookings
-          SET remote_event_id = $2, remote_calendar_id = $3, meeting_url = $4
-        WHERE id = $1
+          SET remote_event_id = ?2, remote_calendar_id = ?3, meeting_url = ?4
+        WHERE id = ?1
         RETURNING *`,
       [
         id,
@@ -153,7 +143,7 @@ export async function createBooking(request: BookingRequest): Promise<Booking> {
     return updated ?? reserved;
   } catch (error) {
     // The calendar write failed, so don't leave a reservation blocking the slot.
-    await query("DELETE FROM bookings WHERE id = $1", [id]);
+    await query("DELETE FROM bookings WHERE id = ?1", [id]);
     if (error instanceof BookingError) throw error;
     throw new BookingError(
       `Couldn't add the meeting to the calendar: ${(error as Error).message}`,
@@ -163,8 +153,7 @@ export async function createBooking(request: BookingRequest): Promise<Booking> {
 }
 
 export async function getBooking(id: string): Promise<Booking | null> {
-  await ensureMigrated();
-  return queryOne<Booking>("SELECT * FROM bookings WHERE id = $1", [id]);
+  return queryOne<Booking>("SELECT * FROM bookings WHERE id = ?1", [id]);
 }
 
 export async function cancelBooking(
@@ -179,7 +168,7 @@ export async function cancelBooking(
 
   if (booking.remote_event_id && booking.remote_calendar_id) {
     const type = await queryOne<BookingType>(
-      "SELECT * FROM booking_types WHERE id = $1",
+      "SELECT * FROM booking_types WHERE id = ?1",
       [booking.booking_type_id],
     );
     const connection = type?.host_connection_id
@@ -195,7 +184,7 @@ export async function cancelBooking(
   }
 
   await query(
-    "UPDATE bookings SET status = 'cancelled', cancelled_at = now() WHERE id = $1",
+    "UPDATE bookings SET status = 'cancelled', cancelled_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?1",
     [id],
   );
 }
@@ -207,9 +196,9 @@ export async function upcomingBookings(limit = 50): Promise<
     `SELECT b.*, t.title AS type_title, t.slug
        FROM bookings b
        JOIN booking_types t ON t.id = b.booking_type_id
-      WHERE b.ends_at > now() AND b.status = 'confirmed'
+      WHERE b.ends_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AND b.status = 'confirmed'
       ORDER BY b.starts_at
-      LIMIT $1`,
+      LIMIT ?1`,
     [limit],
   );
 }

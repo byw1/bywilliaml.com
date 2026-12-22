@@ -29,7 +29,7 @@ export async function listConnections(): Promise<ConnectionRow[]> {
 }
 
 export async function getConnection(id: string): Promise<ConnectionRow | null> {
-  return queryOne<ConnectionRow>("SELECT * FROM connections WHERE id = $1", [id]);
+  return queryOne<ConnectionRow>("SELECT * FROM connections WHERE id = ?1", [id]);
 }
 
 /**

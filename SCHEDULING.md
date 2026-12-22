@@ -48,7 +48,6 @@ without them, and `/admin` tells you what's missing.
 
 | Variable | What it's for |
 | --- | --- |
-| `DATABASE_URL` | Postgres. On Railway, reference the Postgres service. |
 | `SCHEDULING_ENCRYPTION_KEY` | 32 bytes base64. Encrypts OAuth refresh tokens at rest. |
 | `SCHEDULING_SESSION_SECRET` | Signs the admin session and OAuth state cookies. |
 | `ADMIN_EMAILS` | Comma-separated Google accounts allowed into `/admin`. |
@@ -67,9 +66,8 @@ openssl rand -base64 32
 
 ### 1. Database
 
-Add a Postgres service to the Railway project and point `DATABASE_URL` at it
-(`${{Postgres.DATABASE_URL}}`). Migrations run automatically the first time
-`/admin` loads; `npm run migrate` does it manually.
+The database is Cloudflare D1, bound as `DB` in `wrangler.jsonc`. Run
+`npm run migrate` to create or update its tables.
 
 ### 2. Google Cloud console
 
@@ -118,10 +116,10 @@ Open `/admin`, sign in with a Google account on `ADMIN_EMAILS`, then:
   top of something. Reconnect the account in `/admin` when this happens.
 - **Refresh tokens expire** if Google's consent screen is left in Testing mode
   (7 days) or if you revoke access. `/admin` → *Connect* re-authorises.
-- **Double bookings** are blocked three ways: the slot is re-derived
-  server-side before the write, a transaction-scoped advisory lock serialises
-  concurrent attempts on the same link, and a partial unique index on
-  `(booking_type_id, starts_at) WHERE status='confirmed'` is the last defence.
+- **Double bookings** are blocked two ways: the slot is re-derived
+  server-side before the write, and a partial unique index on
+  `(booking_type_id, starts_at) WHERE status='confirmed'` lets only one of two
+  simultaneous attempts through.
 - **`booked` is a reserved slug** because `/meet/booked/<id>` is the
   confirmation page.
 - **Cancelling** deletes the remote event and frees the slot. The invitee's

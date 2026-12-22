@@ -1,8 +1,7 @@
-import { ensureMigrated, query, queryOne } from "../db";
+import { query, queryOne } from "../db";
 import type { BookingType } from "./types";
 
 export async function listBookingTypes(): Promise<BookingType[]> {
-  await ensureMigrated();
   return query<BookingType>(
     "SELECT * FROM booking_types ORDER BY is_active DESC, slug",
   );
@@ -11,8 +10,7 @@ export async function listBookingTypes(): Promise<BookingType[]> {
 export async function getBookingTypeBySlug(
   slug: string,
 ): Promise<BookingType | null> {
-  await ensureMigrated();
-  return queryOne<BookingType>("SELECT * FROM booking_types WHERE slug = $1", [
+  return queryOne<BookingType>("SELECT * FROM booking_types WHERE slug = ?1", [
     slug,
   ]);
 }
@@ -42,13 +40,13 @@ export async function updateBookingType(
   const columns = EDITABLE.filter((column) => column in patch);
   if (columns.length === 0) return;
 
-  const assignments = columns.map((column, index) => `${column} = $${index + 2}`);
+  const assignments = columns.map((column, index) => `${column} = ?${index + 2}`);
   const values = columns.map((column) =>
     column === "availability" ? JSON.stringify(patch[column]) : patch[column],
   );
 
   await query(
-    `UPDATE booking_types SET ${assignments.join(", ")}, updated_at = now() WHERE id = $1`,
+    `UPDATE booking_types SET ${assignments.join(", ")}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?1`,
     [id, ...values],
   );
 }

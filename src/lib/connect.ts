@@ -25,7 +25,7 @@ export async function saveConnection(input: {
     `INSERT INTO connections
        (id, provider, account_email, display_name, access_token, refresh_token,
         expires_at, scopes, api_domain)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
      ON CONFLICT (id) DO UPDATE SET
        display_name  = EXCLUDED.display_name,
        access_token  = EXCLUDED.access_token,
@@ -33,7 +33,7 @@ export async function saveConnection(input: {
        expires_at    = EXCLUDED.expires_at,
        scopes        = EXCLUDED.scopes,
        api_domain    = EXCLUDED.api_domain,
-       updated_at    = now()
+       updated_at    = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
      RETURNING *`,
     [
       id,
@@ -60,7 +60,7 @@ export async function syncCalendars(connection: ConnectionRow): Promise<void> {
     await query(
       `INSERT INTO calendars
          (connection_id, remote_id, summary, time_zone, is_primary)
-       VALUES ($1, $2, $3, $4, $5)
+       VALUES (?1, ?2, ?3, ?4, ?5)
        ON CONFLICT (connection_id, remote_id) DO UPDATE SET
          summary    = EXCLUDED.summary,
          time_zone  = EXCLUDED.time_zone,
@@ -78,7 +78,7 @@ export async function syncCalendars(connection: ConnectionRow): Promise<void> {
   // Drop calendars that have disappeared upstream so the admin list stays true.
   await query(
     `DELETE FROM calendars
-      WHERE connection_id = $1 AND remote_id <> ALL($2::text[])`,
-    [connection.id, calendars.map((calendar) => calendar.remoteId)],
+      WHERE connection_id = ?1 AND remote_id NOT IN (SELECT value FROM json_each(?2))`,
+    [connection.id, JSON.stringify(calendars.map((calendar) => calendar.remoteId))],
   );
 }

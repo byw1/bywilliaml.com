@@ -48,8 +48,8 @@ export async function submitDate(answer: DateAnswer): Promise<DateResult> {
     return { ok: false, message: "that number's a little short." };
   }
 
-  const forwarded = (await headers()).get("x-forwarded-for") ?? "";
-  if (!withinRateLimit(forwarded.split(",")[0]?.trim() || "unknown")) {
+  // Set by Cloudflare, unlike x-forwarded-for, which a visitor can fill in.
+  if (!withinRateLimit((await headers()).get("cf-connecting-ip") || "unknown")) {
     return { ok: false, message: "easy. one date at a time." };
   }
 

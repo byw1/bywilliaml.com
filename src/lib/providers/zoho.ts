@@ -103,7 +103,7 @@ async function accessTokenFor(row: ConnectionRow): Promise<string> {
 
   const expiry = new Date(Date.now() + token.expires_in * 1000);
   await query(
-    "UPDATE connections SET access_token = $1, expires_at = $2, updated_at = now() WHERE id = $3",
+    "UPDATE connections SET access_token = ?1, expires_at = ?2, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?3",
     [encryptSecret(token.access_token), expiry, row.id],
   );
   row.access_token = encryptSecret(token.access_token);

@@ -82,6 +82,7 @@ export function DeckMaker() {
   // A deck handed over in the link, from the Claude skill or a friend.
   useEffect(() => {
     const match = /[#&]d=([^&]+)/.exec(window.location.hash)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the hash exists only in the browser
     if (match) void make(decodeURIComponent(match[1]), true)
   }, [make])
 

@@ -1,5 +1,4 @@
-import { databaseConfigured } from "@/lib/env";
-import { ensureMigrated, query } from "@/lib/db";
+import { query } from "@/lib/db";
 
 export interface DateRequest {
   name: string;
@@ -12,10 +11,9 @@ export interface DateRequest {
 }
 
 async function save(input: DateRequest): Promise<void> {
-  await ensureMigrated();
   await query(
     `INSERT INTO date_requests (name, phone, day, time, food, activity, no_clicks)
-          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
     [input.name, input.phone, input.day, input.time, input.food, input.activity, input.noClicks],
   );
 }
@@ -72,13 +70,11 @@ async function email(input: DateRequest): Promise<void> {
  * channel never loses an answer.
  */
 export async function recordDateRequest(input: DateRequest): Promise<boolean> {
-  const jobs = [email(input)];
-  if (databaseConfigured()) jobs.push(save(input));
-  const results = await Promise.allSettled(jobs);
+  const results = await Promise.allSettled([email(input), save(input)]);
   for (const r of results) {
     if (r.status === "rejected") console.error("Date request delivery failed", r.reason);
   }
-  // Railway's logs are the last resort if both channels are down.
+  // The Worker's logs are the last resort if both channels are down.
   if (results.every((r) => r.status === "rejected")) {
     console.error("Unsaved date request", JSON.stringify(input));
     return false;

@@ -1,30 +1,48 @@
 # Deploying
 
-Production runs on [Railway](https://railway.com). This file describes that setup as it actually is; if you've forked this repo, the short version is that any host that can run `npm run build && npm run start` on Node 20.9+ will serve it, and Vercel deploys it with zero config.
+Production runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/), in the `@bywilliaml` account, as the Worker `bywilliaml-com`. The [OpenNext adapter](https://opennext.js.org/cloudflare) turns the Next.js build into a Worker. If you've forked this repo, change `account_id`, the database id and the names in `wrangler.jsonc`.
 
-## The Railway setup
+## The Cloudflare setup
 
-- **Source**: GitHub repo `byw1/bywilliaml.com`, branch `main`. Every push to `main` triggers a build and deploy automatically.
-- **Builder**: Railpack (Railway's auto-detection — no Dockerfile, no `railway.json`). It resolves Node from its current default (22.x today), runs `npm install`, then `npm run build`, and starts the app with `npm run start`.
-- **Port**: Railway injects `PORT`; `next start` reads it. Don't hardcode a port anywhere.
-- **Environment variables**: none were needed until the booking system landed. `/meet` and `/admin` need a Postgres service and the variables listed in `SCHEDULING.md`; everything else still runs without them. `/date` emails each answer through Resend with `RESEND_API_KEY` (a send-only key for the verified `bywilliaml.com` domain), `DATE_NOTIFY_EMAIL` (where it goes) and `DATE_EMAIL_FROM`, and also saves it to the `date_requests` table when the database is configured. Set them on the `bywilliaml.com` service, and reference the database as `${{Postgres.DATABASE_URL}}` so it resolves over the private network.
-- **Domains**: `bywilliaml.com` (custom, CNAME → Railway) plus the generated `*.up.railway.app` hostname. Certificates are automatic.
+- **`wrangler.jsonc`** describes the Worker: its assets, the `DB` database, the `IMAGES` binding that resizes pictures for `next/image`, and the plain settings (`APP_URL`, `ADMIN_EMAILS`).
+- **`worker.js`** is the entry point. It wraps OpenNext's Worker to give resized pictures a week of browser caching, which OpenNext leaves out.
+- **`open-next.config.ts`** serves prerendered pages from the deploy itself, read-only. If a page ever needs `revalidate`, add an R2 cache there first.
+- **`public/_headers`** sets caching for files in `public/`. Cloudflare serves those before Next runs, so `headers()` in `next.config.ts` has no effect on them.
+- **Database**: Cloudflare D1 (SQLite), named `bywilliaml-com`. `/meet`, `/admin` and `/date` use it.
 
-## Things the config actually does
+## Secrets
 
-- `next.config.ts` sets `output: "standalone"`, but the start command is `next start` — Next logs a warning about the mismatch on every boot and serves fine anyway. If you containerize, use the standalone output properly: `CMD ["node", ".next/standalone/server.js"]`. If you stay on `next start`, you can delete the `output` line.
-- `next.config.ts` holds the redirects (`/blog` → the Substack archive, `/coming-soon` → `/blackjack`) and the image-host allowlist. `remotePatterns` currently whitelists `avatars.githubusercontent.com` (homepage avatar). The optimized-image route on `/` breaks for any host not listed there — add your own domains when you swap the content.
-- Every route except the scheduling ones is statically prerendered at build time. `/meet`, `/meet/[slug]`, `/meet/booked/[id]`, `/admin` and everything under `/api` are `force-dynamic`, so they render per request and never get cached with someone else's availability.
-- Database migrations in `db/migrations/` run automatically the first time `/admin` is loaded after a deploy, and are idempotent. `npm run migrate` applies them from the command line against `$DATABASE_URL`.
+Set these on the Worker, under **Settings → Variables and Secrets**, or with `npx wrangler secret put NAME`. They survive deploys. The rest of the site runs without them.
 
-## Gotchas learned the hard way
+| Secret | For |
+| --- | --- |
+| `RESEND_API_KEY` | Emailing `/date` answers. A send-only key for the verified `bywilliaml.com` domain. |
+| `SCHEDULING_ENCRYPTION_KEY`, `SCHEDULING_SESSION_SECRET` | `/meet` and `/admin`. See `SCHEDULING.md`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET` | Calendar accounts. See `SCHEDULING.md`. |
 
-- **Node isn't pinned.** Railpack resolves "current default" at build time, so redeploying an unchanged commit can build against a newer Node than last time. Pin it with an `engines` field in `package.json` if that ever bites.
-- **Railpack uses `npm install`, not `npm ci`** — it logs "no package manager detected" despite the committed lockfile. Builds therefore aren't strictly lockfile-reproducible.
-- **The build-time clock is real**: anything rendered from `new Date()` at build time (the profile card's clock) shows whenever the last build ran, not the current time.
+`DATE_NOTIFY_EMAIL` and `DATE_EMAIL_FROM` are optional; the defaults are in `src/lib/date/requests.ts`.
+
+## Deploying a change
+
+With the repo connected under the Worker's **Settings → Builds**, every push to `main` builds and deploys. The settings there are:
+
+- Build command: `npm run build:cloudflare`
+- Deploy command: `npm run deploy`
+
+By hand, after `npx wrangler login`: `npm run build:cloudflare && npm run deploy`. To undo a bad deploy, `npx wrangler rollback`.
+
+## Database changes
+
+Add a numbered `.sql` file to `db/migrations/`, then run `npm run migrate` **before** deploying the code that needs it. Deploys don't run migrations, because the token Cloudflare's builds use can't edit D1.
+
+## Running it locally
+
+`npm run dev` works as usual, with a local copy of the database. Run `npm run migrate:local` once to create its tables. `npm run preview` runs the real Worker build, so use that to check anything Cloudflare-specific. Local secrets go in `.dev.vars` (see `.env.example`).
+
+## Gotchas
+
+- **Keep the Worker small.** Cloudflare's free plan caps a Worker at 3 MB compressed, and this one is about 2.7 MB. `npx wrangler deploy --dry-run` prints the size.
+- **The build-time clock is real**: anything rendered from `new Date()` at build time shows whenever the last build ran, not the current time.
+- **There is no writable disk or long-lived process.** Read files at build time, and keep state in D1. The `/date` rate limit is in memory, so it is approximate.
 - **OAuth redirect URIs are built from `APP_URL`** and must match the Google Cloud and Zoho console entries exactly. A trailing slash or a `www.` mismatch fails the callback with an opaque error.
-- **Google refresh tokens last 7 days** while the OAuth consent screen sits in *Testing*. Publishing the app makes them long-lived; until then the calendar connections need periodic re-authorising in `/admin`.
-
-## Redeploys
-
-Push to `main`. Webhook latency is a few seconds and a full build-and-deploy lands in about a minute. There's no staging environment — a push goes straight to the apex domain — so run `npm run build` locally before pushing anything you're unsure about.
+- **Google refresh tokens last 7 days** while the OAuth consent screen sits in *Testing*. Publishing the app makes them long-lived.

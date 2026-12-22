@@ -2,7 +2,7 @@
 
 An animated personal site and link-in-bio, live at **[bywilliaml.com](https://bywilliaml.com)**.
 
-Built with Next.js 16 (App Router), React 19, Tailwind CSS v4, and framer-motion. Every page of the site proper is statically prerendered. The part that writes to a database — the booking system (`/meet`, `/admin`) — is the dynamic exception: it needs Postgres and a handful of environment variables, and the rest of the site builds and runs fine without them.
+Built with Next.js 16 (App Router), React 19, Tailwind CSS v4, and framer-motion. Every page of the site proper is statically prerendered. The part that writes to a database — the booking system (`/meet`, `/admin`) — is the dynamic exception: it needs a database (Cloudflare D1) and a handful of environment variables, and the rest of the site builds and runs fine without them.
 
 It's open source under the [MIT license](LICENSE): fork it, gut the content, and make it your own portfolio.
 
@@ -33,11 +33,12 @@ npm run build # production build (static prerender, type-checked)
 npm run start # serve the build
 npm run lint  # eslint
 npm test      # scheduling rules (node:test)
-npm run migrate # apply db/migrations to $DATABASE_URL
+npm run preview # run the real Cloudflare Worker build locally
+npm run migrate:local # create the local database tables (npm run migrate for production)
 ```
 
-Node 20.9+ (Next 16's floor). No `.env` needed for the site itself; copy
-`.env.example` to `.env.local` if you want `/meet` or `/admin` to run.
+Node 22+. No secrets needed for the site itself; copy
+`.env.example` to `.dev.vars` if you want `/meet` or `/admin` to run.
 
 ## Make it yours
 
@@ -67,7 +68,7 @@ Reusable pieces live in `src/components/ui/` — `perspective-book`, `mac-os-doc
 
 ## Deploying
 
-Production runs on Railway; `DEPLOY.md` documents that setup. Nothing is Railway-specific though — `next build && next start` on any Node host works, and Vercel deploys it with zero config. The booking system additionally needs a Postgres database and the variables listed in `SCHEDULING.md`.
+Production runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare); `DEPLOY.md` documents that setup. The database code in `src/lib/db.ts` talks to Cloudflare D1, so hosting `/meet`, `/admin` or `/date` elsewhere means swapping that file.
 
 ## Credits
 

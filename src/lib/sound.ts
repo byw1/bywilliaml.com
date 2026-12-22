@@ -11,14 +11,15 @@ import { useSyncExternalStore } from 'react'
  *   onClick={() => playSound('click')}
  *
  * playSound is a no-op on the server and while sound is off, so call it freely.
- * For a one-off that isn't in the list, use playCustom.
+ * For a one-off that isn't in the list, use playCustom. The quiet background
+ * sound behind each page is in ambience.ts.
  */
 
 const STORAGE_KEY = 'sound'
 /** Most sounds allowed to start inside one 50ms window, so bursts can't clip. */
 const MAX_BURST = 6
 
-type Recipe = (ctx: AudioContext, out: AudioNode, at: number) => void
+export type Recipe = (ctx: AudioContext, out: AudioNode, at: number) => void
 
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
@@ -41,7 +42,8 @@ function read(): boolean {
   }
 }
 
-function audio(): { ctx: AudioContext; out: GainNode } | null {
+/** The shared audio context and volume. Null on the server. */
+export function audio(): { ctx: AudioContext; out: GainNode } | null {
   if (typeof window === 'undefined' || typeof AudioContext === 'undefined') return null
   if (!ctx || !master) {
     ctx = new AudioContext()
@@ -52,7 +54,7 @@ function audio(): { ctx: AudioContext; out: GainNode } | null {
   return { ctx, out: master }
 }
 
-function noiseBuffer(c: AudioContext) {
+export function noiseBuffer(c: BaseAudioContext) {
   if (!noise) {
     noise = c.createBuffer(1, c.sampleRate, c.sampleRate)
     const data = noise.getChannelData(0)
@@ -62,7 +64,7 @@ function noiseBuffer(c: AudioContext) {
 }
 
 /** A pitched blip that glides from one frequency to another. */
-function tone(
+export function tone(
   type: OscillatorType,
   from: number,
   to: number,
@@ -87,7 +89,7 @@ function tone(
 }
 
 /** A band of filtered noise: paper, air and friction. */
-function hiss(
+export function hiss(
   from: number,
   to: number,
   length: number,

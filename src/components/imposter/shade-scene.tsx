@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
+import { SceneCanvas } from '@/components/three/scene-canvas'
 import { canvasTexture, clamp01, damp, easeInOut, easeOutCubic, toonGradient } from '@/components/games/three-utils'
 import { eyeParts, headParts, mouthParts, SHADE, type MascotMood, type Part } from './shade-face'
 
@@ -320,11 +321,10 @@ export default function ShadeScene({
 }) {
   const [camera] = useState(() => ({ position: [0, 0.75, 8.6] as [number, number, number], fov: 38 }))
   return (
-    <Canvas
+    <SceneCanvas
       aria-hidden
       flat
       frameloop={active ? 'always' : 'never'}
-      dpr={[1, 2]}
       camera={camera}
       onCreated={({ camera: c }) => {
         c.rotation.set(0, 0, 0)
@@ -337,6 +337,6 @@ export default function ShadeScene({
       <directionalLight position={[-3, 5, 4]} intensity={2.3} />
       <Shade {...shade} />
       <ContactShadows position={[0, -1.2, 0]} opacity={0.6} scale={12} blur={2.4} far={3} color="#000000" />
-    </Canvas>
+    </SceneCanvas>
   )
 }

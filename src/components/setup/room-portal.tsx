@@ -136,6 +136,7 @@ export function RoomPortal() {
     <Link
       ref={ref}
       href="/setup"
+      data-no-turn={ready && !reduced ? "" : undefined}
       aria-label="Explore my setup in 3D"
       onNavigate={onNavigate}
       onPointerEnter={(e) => {

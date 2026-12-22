@@ -5,6 +5,7 @@ const PATHS = [
   '/',
   '/about',
   '/projects',
+  '/subscribe',
   '/setup',
   '/videogames',
   '/youtube-channels',

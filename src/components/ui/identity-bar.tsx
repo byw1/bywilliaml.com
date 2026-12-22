@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react"
 import Image from "next/image"
-import { motion, AnimatePresence } from "framer-motion"
 import { Check, Mail } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 interface IdentityBarProps {
   name: string
@@ -11,6 +11,7 @@ interface IdentityBarProps {
   status: string
   email: string
   avatarSrc: string
+  className?: string
   /** IANA zone for the live clock. */
   timeZone?: string
 }
@@ -36,6 +37,7 @@ export function IdentityBar({
   status,
   email,
   avatarSrc,
+  className,
   timeZone = "America/Los_Angeles",
 }: IdentityBarProps) {
   const time = useLocalTime(timeZone)
@@ -52,11 +54,11 @@ export function IdentityBar({
   }
 
   return (
-    <motion.header
-      initial={{ opacity: 0, y: -14, filter: "blur(6px)" }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      transition={{ delay: 2.9, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-      className="flex items-center gap-3 rounded-full border border-white/[0.08] bg-white/[0.045] py-1.5 pl-1.5 pr-1.5 shadow-[0_10px_40px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
+    <header
+      className={cn(
+        "flex items-center gap-3 rounded-full border border-white/[0.08] bg-white/[0.045] py-1.5 pl-1.5 pr-1.5 shadow-[0_10px_40px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl",
+        className,
+      )}
     >
       <div className="relative size-10 shrink-0">
         <Image src={avatarSrc} alt={name} fill sizes="40px" className="rounded-full object-cover ring-1 ring-white/15" />
@@ -92,18 +94,20 @@ export function IdentityBar({
         aria-label={copied ? "Email copied" : `Copy email ${email}`}
         className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white text-black transition-transform duration-300 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
       >
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span
-            key={copied ? "done" : "mail"}
-            initial={{ y: 18, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -18, opacity: 0 }}
-            transition={{ duration: 0.25 }}
-          >
-            {copied ? <Check className="size-4" /> : <Mail className="size-4" />}
-          </motion.span>
-        </AnimatePresence>
+        {[
+          { Icon: Mail, shown: !copied, away: "-translate-y-[18px]" },
+          { Icon: Check, shown: copied, away: "translate-y-[18px]" },
+        ].map(({ Icon, shown, away }, i) => (
+          <Icon
+            key={i}
+            aria-hidden="true"
+            className={cn(
+              "col-start-1 row-start-1 size-4 transition-[translate,opacity] duration-300 motion-reduce:transition-none",
+              shown ? "translate-y-0 opacity-100" : `${away} opacity-0`,
+            )}
+          />
+        ))}
       </button>
-    </motion.header>
+    </header>
   )
 }

@@ -1,0 +1,367 @@
+/* The homepage books: hardcovers built from real faces. The stack's frame loop
+   writes the custom properties; everything here only reads them. */
+
+.scene {
+  --w: 196px;
+  --h: 240px;
+  --t: 36px;
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 520px;
+  max-width: 320px;
+  align-items: center;
+  justify-content: center;
+  perspective: 1100px;
+  /* Shared 3D space, so the nearest book really is in front. */
+  transform-style: preserve-3d;
+  transform: scale(var(--fit, 1));
+}
+@media (min-width: 640px) {
+  .scene {
+    --fit: 1.1;
+  }
+}
+@media (min-width: 1024px) {
+  .scene {
+    --fit: 1.22;
+  }
+}
+@media (max-height: 640px) {
+  .scene {
+    --fit: 0.85;
+  }
+}
+@media (max-height: 480px) {
+  .scene {
+    --fit: 0.6;
+  }
+}
+
+.book {
+  position: absolute;
+  display: block;
+  width: var(--w);
+  height: var(--h);
+  cursor: pointer;
+  outline: none;
+  transform-style: preserve-3d;
+  -webkit-tap-highlight-color: transparent;
+}
+.book[data-opening] {
+  will-change: transform;
+}
+/* Once we are inside the page, drop what is behind it. If the browser is a
+   frame late painting the huge page, the gap then shows black, not cloth. */
+.book[data-inside] .back,
+.book[data-inside] .spine,
+.book[data-inside] .boardBack,
+.book[data-inside] .pageTop,
+.book[data-inside] .pageBottom,
+.book[data-inside] .pageFore {
+  visibility: hidden;
+}
+
+.shadow {
+  position: absolute;
+  inset: -2%;
+  background: #000;
+  opacity: 0.75;
+  filter: blur(22px);
+  pointer-events: none;
+}
+
+/* Cloth over board. The weave is blended into the dye, not laid on top. */
+.cloth {
+  background-color: var(--dye);
+  background-image: url('/home/cloth.webp'), linear-gradient(135deg, var(--dye-hi), var(--dye) 70%);
+  background-size:
+    64px 64px,
+    100% 100%;
+  background-blend-mode: soft-light, normal;
+}
+
+.board {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.cover {
+  transform-origin: 0 50%;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3px 5px 5px 3px;
+}
+.back {
+  transform: translateZ(calc(var(--t) / -2));
+  filter: brightness(var(--b-front));
+}
+.boardEdgeRight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -1.5px;
+  width: 3px;
+  background: var(--dye-hi);
+  filter: brightness(var(--b-side));
+}
+.boardEdgeTop,
+.boardEdgeBottom {
+  position: absolute;
+  left: 0;
+  right: 2px;
+  height: 3px;
+  background: var(--dye-hi);
+}
+.boardEdgeTop {
+  top: -1.5px;
+  filter: brightness(var(--b-top));
+}
+.boardEdgeBottom {
+  bottom: -1.5px;
+  filter: brightness(var(--b-bottom));
+}
+.spine {
+  position: absolute;
+  top: 0;
+  left: calc(var(--t) / -2);
+  width: var(--t);
+  height: var(--h);
+  transform: rotateY(-90deg);
+  filter: brightness(var(--b-front));
+}
+
+.front {
+  backface-visibility: hidden;
+  filter: brightness(var(--b-front));
+}
+/* Hinge groove where the board bends at the spine. */
+.groove {
+  position: absolute;
+  inset: 0 auto 0 5%;
+  width: 5%;
+  background: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.45),
+    rgb(255 255 255 / 0.09) 60%,
+    rgb(0 0 0 / 0.1) 82%,
+    transparent
+  );
+}
+/* The light's pool on the cloth. */
+.sheen {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle 190px at var(--hx, 30%) var(--hy, 10%),
+    rgb(255 236 208 / 0.24),
+    rgb(255 236 208 / 0.07) 45%,
+    transparent 75%
+  );
+}
+/* A thin rim that only lights up where the light is close to it. */
+.rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    circle 170px at var(--hx, 30%) var(--hy, 10%),
+    rgb(255 240 215 / 0.95),
+    rgb(255 240 215 / 0.12) 70%,
+    rgb(255 255 255 / 0.07)
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.foil {
+  background-image: linear-gradient(
+    105deg,
+    var(--foil-lo) 0%,
+    var(--foil) 18%,
+    var(--foil-hi) 27%,
+    var(--foil) 36%,
+    var(--foil-lo) 52%,
+    var(--foil) 68%,
+    var(--foil-hi) 77%,
+    var(--foil) 86%,
+    var(--foil-lo) 100%
+  );
+  background-size: 320% 100%;
+  background-position: var(--fp, 40%) 0;
+}
+.foilText {
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.foilFrame {
+  position: absolute;
+  inset: 5% 5% 5% 14%;
+  border-radius: 2px;
+  padding: 1px;
+  opacity: 0.75;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.print {
+  position: absolute;
+  inset: 11% 10% 10% 20%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--foil);
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.55));
+}
+.title {
+  display: block;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.description {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--foil-hi) 78%, transparent);
+}
+
+.book:focus-visible .front {
+  outline: 2px solid #fff;
+  outline-offset: 5px;
+}
+
+.endpaper {
+  transform: translateZ(-3px) rotateY(180deg);
+  backface-visibility: hidden;
+  background:
+    linear-gradient(270deg, rgb(0 0 0 / 0.4), transparent 22%),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 9px),
+    var(--dye-hi);
+}
+
+/* Page block: inset from the boards on the three open sides. */
+.pageTop,
+.pageBottom {
+  position: absolute;
+  left: 2px;
+  right: 4px;
+  height: calc(var(--t) - 6px);
+  background: repeating-linear-gradient(180deg, #f4ecdb 0 1px, #d8ccb2 1px 2px);
+}
+.pageTop {
+  top: calc(3px - (var(--t) - 6px) / 2);
+  transform: rotateX(90deg);
+  filter: brightness(var(--b-top));
+}
+.pageBottom {
+  bottom: calc(3px - (var(--t) - 6px) / 2);
+  transform: rotateX(-90deg);
+  filter: brightness(var(--b-bottom));
+}
+.pageFore {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  right: calc(4px - (var(--t) - 6px) / 2);
+  width: calc(var(--t) - 6px);
+  transform: rotateY(90deg);
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.14), transparent 20%, transparent 80%, rgb(0 0 0 / 0.18)),
+    repeating-linear-gradient(90deg, #f4ecdb 0 1px, #d8ccb2 1px 2px);
+  filter: brightness(var(--b-side));
+}
+
+/* The page you fly into: as black as the site behind it, so the cut is
+   invisible once it fills the screen. */
+.destination {
+  position: absolute;
+  inset: 3px 4px 3px 0;
+  display: grid;
+  place-items: center;
+  transform: translateZ(calc(var(--t) / 2 - 3.5px));
+  background: #000;
+  box-shadow: inset 0 0 0 3px #efe6d2;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  filter: brightness(var(--fade, 1));
+}
+.destination > span {
+  opacity: var(--label, 0);
+}
+
+.leaf,
+.leafOuter {
+  position: absolute;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+.leaf {
+  top: 3px;
+  left: 0;
+  width: calc((var(--w) - 4px) / 2);
+  height: calc(var(--h) - 6px);
+  visibility: hidden;
+}
+.leafOuter {
+  top: 0;
+  left: calc(100% - 0.5px);
+  width: 100%;
+  height: 100%;
+}
+.paper {
+  position: absolute;
+  inset: 0;
+  background-color: #f1e8d5;
+  background-image: repeating-linear-gradient(180deg, rgb(70 50 25 / 0.2) 0 1.5px, transparent 1.5px 9px);
+  background-size: 76% 80%;
+  background-position: 60% 50%;
+  background-repeat: no-repeat;
+  filter: brightness(var(--b-leaf, 1));
+}
+
+/* Light on the darkness behind the books. Moved by transform only. */
+.glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1100px;
+  height: 1100px;
+  margin: -550px 0 0 -550px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 233 205 / 0.15),
+    rgb(226 214 255 / 0.065) 38%,
+    rgb(190 190 255 / 0.02) 68%,
+    transparent
+  );
+}
+/* Fine grain so the falloff never bands. */
+.grain {
+  position: absolute;
+  inset: 0;
+  background: url('/home/grain.png');
+  opacity: 0.35;
+}
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}

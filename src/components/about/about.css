@@ -1,0 +1,455 @@
+/* ---------- The letter ---------- */
+
+/* Each word is a two-tone gradient clipped to its text: ink on the left, a
+   faint impression on the right. Sliding it across writes the word. The
+   padding keeps the script's overhanging strokes inside the clip. */
+.ink-word {
+  margin-inline: -0.12em;
+  padding-inline: 0.12em;
+  background-image: linear-gradient(100deg, #2b1b0c 45%, rgba(43, 27, 12, 0.13) 55%);
+  background-size: 230% 100%;
+  background-position: 100% 0;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transition: background-position 0.36s linear;
+}
+.ink-word.ink-on {
+  background-position: 0% 0;
+}
+.ink-text:not(.ink-done) a {
+  text-decoration-color: rgba(43, 27, 12, 0.13);
+}
+/* Finished: back to plain text, so hover colours and selection behave. */
+.ink-done .ink-word {
+  background: none;
+  -webkit-text-fill-color: currentcolor;
+}
+
+/* ---------- The tiles ---------- */
+
+@property --tile-n {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 33;
+}
+
+.tile-count {
+  counter-reset: tile var(--tile-n);
+  animation: tile-count 1.5s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+}
+.tile-count::after {
+  content: counter(tile);
+  background: linear-gradient(180deg, #c084fc 0%, #7c3aed 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.tile-ring {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border: 1px solid #c084fc;
+  border-radius: 50%;
+  opacity: 0;
+  animation: tile-ring 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1.45s both;
+}
+.tile-trail {
+  stroke-dasharray: 0.35 1.4;
+  stroke-dashoffset: 0.36;
+  opacity: 0;
+  animation: tile-trail 1.7s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+.tile-snake {
+  offset-path: path('M-40 20 C-25 0 -15 0 0 20 S25 40 40 20 S65 0 80 20');
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+  animation: tile-snake 1.7s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+.tile-letter {
+  animation: tile-letter 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.tile-bar {
+  transform-origin: left;
+  animation: tile-bar 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tile-forge {
+  animation: tile-forge 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.tile-pop {
+  animation: tile-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.tile-axis-x {
+  animation: tile-axis-x 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tile-axis-y {
+  animation: tile-axis-y 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tile-drop {
+  animation: tile-drop 1.1s 0.6s both;
+}
+.tile-ripple {
+  opacity: 0;
+  animation: tile-ripple 1.2s cubic-bezier(0.16, 1, 0.3, 1) 1s both;
+}
+
+[data-play]:not([data-seen]) :is([class^='tile-'], [class*=' tile-']) {
+  animation-play-state: paused;
+}
+
+@keyframes tile-count {
+  from { --tile-n: 0; }
+  to { --tile-n: 33; }
+}
+@keyframes tile-ring {
+  from { opacity: 0.8; transform: scale(0.5); }
+  to { opacity: 0; transform: scale(2.4); }
+}
+@keyframes tile-trail {
+  0% { opacity: 0.55; stroke-dashoffset: 0.36; }
+  70% { opacity: 0.4; }
+  100% { opacity: 0; stroke-dashoffset: -0.65; }
+}
+@keyframes tile-snake {
+  0% { offset-distance: 0%; opacity: 0; }
+  15% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 1; }
+}
+@keyframes tile-letter {
+  from { opacity: 0.2; transform: translateY(8px) scale(0.6); }
+}
+@keyframes tile-bar {
+  from { transform: scaleX(0); }
+}
+@keyframes tile-forge {
+  from { opacity: 0; filter: brightness(3) blur(8px); transform: scale(1.35); }
+}
+@keyframes tile-pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.5); }
+}
+@keyframes tile-axis-x {
+  from { transform: scaleX(0); }
+}
+@keyframes tile-axis-y {
+  from { transform: scaleY(0); }
+}
+@keyframes tile-drop {
+  0% { opacity: 0; transform: translateY(-130px); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  15% { opacity: 1; }
+  38% { transform: translateY(0); animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
+  58% { transform: translateY(-30px); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  76% { transform: translateY(0); animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
+  87% { transform: translateY(-8px); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes tile-ripple {
+  from { opacity: 0.9; transform: scale(0.2); }
+  to { opacity: 0; transform: scale(1.6); }
+}
+
+/* ---------- The bookshelf ---------- */
+
+/* Everything on the shelf is sized in --u, one "shelf unit", so the whole
+   scene scales to its container. Phones get two shelves of three books. */
+.shelf {
+  container-type: inline-size;
+}
+.shelf-stage {
+  --u: min(1.2px, calc(100cqw / 470));
+  --row-h: 400;
+  position: relative;
+  height: calc(var(--u) * 800);
+  perspective: calc(var(--u) * 1700);
+  perspective-origin: 50% 34%;
+}
+.shelf-scene {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.shelf-plank {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--u) * (var(--row) * var(--row-h) + 22));
+  transform-style: preserve-3d;
+}
+.shelf-plank > * {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.shelf-top {
+  bottom: 0;
+  height: calc(var(--u) * 300);
+  transform-origin: bottom;
+  transform: translateZ(calc(var(--u) * 34)) rotateX(90deg);
+  background:
+    radial-gradient(ellipse 50% 90% at 50% 80%, rgba(255, 214, 160, 0.34), transparent 75%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.75)),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 7px),
+    linear-gradient(90deg, #1d110a, #5a3820 25%, #6b4428 50%, #5a3820 75%, #1d110a);
+}
+.shelf-lip {
+  top: 0;
+  height: calc(var(--u) * 24);
+  transform: translateZ(calc(var(--u) * 34));
+  background:
+    linear-gradient(180deg, rgba(255, 225, 180, 0.42) 0 1px, transparent 2px, rgba(0, 0, 0, 0.55)),
+    linear-gradient(90deg, #140b06, #573620 25%, #714a2c 50%, #573620 75%, #140b06);
+}
+.shelf-glow {
+  top: 100%;
+  height: calc(var(--u) * 90);
+  transform: translateZ(calc(var(--u) * 20));
+  background: radial-gradient(ellipse 45% 100% at 50% 0%, rgba(0, 0, 0, 0.9), transparent);
+}
+.shelf-wall {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 42% 60% at 50% 42%, rgba(255, 200, 140, 0.13), transparent 75%);
+}
+
+.book {
+  --x: var(--xm);
+  --h: calc(var(--u) * var(--bh));
+  --t: calc(var(--u) * var(--bt));
+  --c: calc(var(--u) * 232);
+  --board: calc(var(--u) * 4);
+  position: absolute;
+  left: 50%;
+  /* 3 units clear of the plank, with the shadow between, so the planes never
+     touch: browsers sort touching 3-D planes unreliably. */
+  bottom: calc(var(--u) * (var(--row) * var(--row-h) + 25));
+  width: 0;
+  height: var(--h);
+  transform-style: preserve-3d;
+  cursor: pointer;
+  translate: calc(var(--u) * var(--x)) 0 calc(var(--c) / -2);
+  rotate: y 0deg;
+  /* Going back: turn first, then slide in. */
+  transition:
+    translate 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.18s,
+    rotate 0.6s cubic-bezier(0.45, 0, 0.2, 1);
+}
+.book[data-out] {
+  translate: calc(var(--u) * var(--x)) calc(var(--u) * -10) calc(var(--u) * 46);
+  rotate: y -70deg;
+  /* Coming out: slide first, then turn. */
+  transition:
+    translate 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    rotate 0.8s cubic-bezier(0.34, 1.25, 0.5, 1) 0.2s;
+}
+.book:not([data-out]):has(:focus-visible) {
+  translate: calc(var(--u) * var(--x)) 0 calc(var(--c) / -2 + var(--u) * 34);
+}
+.book-face {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+.book-cloth {
+  background-color: var(--cloth);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px);
+}
+.book-spine {
+  left: calc(var(--t) / -2);
+  width: var(--t);
+  padding: 0;
+  transform: translateZ(calc(var(--c) / 2));
+  border-radius: 2px;
+  outline: none;
+}
+.book-spine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(255, 255, 255, 0.16) 28%, rgba(255, 255, 255, 0.05) 55%, rgba(0, 0, 0, 0.6));
+}
+.book-spine:focus-visible {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.book-hinge {
+  position: absolute;
+  top: 0;
+  left: calc(var(--c) / -2);
+  width: var(--c);
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(90deg) translateZ(calc(var(--t) / 2));
+}
+.book-board {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: left;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.book[data-out] .book-board {
+  animation: book-peek 1.5s cubic-bezier(0.45, 0, 0.2, 1) 0.65s;
+}
+@media (hover: hover) {
+  .book:not([data-out]):hover {
+    translate: calc(var(--u) * var(--x)) 0 calc(var(--c) / -2 + var(--u) * 34);
+    transition-delay: 0s;
+  }
+  .book[data-out]:hover .book-board {
+    transform: rotateY(-34deg);
+  }
+}
+.book-front,
+.book-lining,
+.book-title-page {
+  left: 0;
+  width: 100%;
+}
+.book-front {
+  border-radius: 0 3px 3px 0;
+}
+.book-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.09) 5%, rgba(0, 0, 0, 0.25) 8%, transparent 11%),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.16), transparent 42%);
+}
+.book-lining {
+  transform: rotateY(180deg);
+  background: linear-gradient(270deg, #9c8c6c, #e9dfc7 22%);
+}
+.book-title-page {
+  inset: calc(var(--u) * 5) calc(var(--u) * 6) auto 0;
+  width: auto;
+  height: calc(100% - var(--u) * 10);
+  transform: translateZ(calc(var(--u) * -3));
+  background: linear-gradient(90deg, #a9987a, #f1e8d3 14%, #f7f0df);
+  color: #2b2118;
+}
+.book-back {
+  left: calc(var(--c) / -2);
+  width: var(--c);
+  transform: rotateY(-90deg) translateZ(calc(var(--t) / 2));
+  filter: brightness(0.6);
+}
+.book-edge {
+  left: calc(var(--t) / -2 + var(--board));
+  width: calc(var(--t) - var(--board) * 2);
+  top: calc(var(--u) * 5);
+  height: calc(100% - var(--u) * 10);
+  transform: rotateY(180deg) translateZ(calc(var(--c) / 2 - var(--u) * 6));
+  background: repeating-linear-gradient(90deg, #f1e9d6 0 1px, #d3c7ac 1px 2px);
+}
+.book-crown {
+  left: calc(var(--t) / -2 + var(--board));
+  width: calc(var(--t) - var(--board) * 2);
+  height: calc(var(--c) - var(--u) * 10);
+  transform: translateY(calc((var(--c) - var(--u) * 10) / -2 + var(--u) * 5)) rotateX(90deg);
+  background: repeating-linear-gradient(90deg, #efe6d2 0 1px, #cdc1a6 1px 2px);
+}
+.book-foil {
+  color: var(--foil);
+  background: linear-gradient(120deg, var(--foil) 20%, #fff 48%, var(--foil) 62%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.book-shadow {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--t) / -2 - var(--u) * 12);
+  width: calc(var(--t) + var(--u) * 24);
+  height: calc(var(--c) + var(--u) * 30);
+  transform-origin: bottom;
+  transform: translateY(calc(var(--u) * 1.5)) translateZ(calc(var(--c) / 2 + var(--u) * 14)) rotateX(90deg);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent);
+}
+/* Nothing inside a shelved book can be seen, so it isn't drawn. */
+.book-lining,
+.book-title-page {
+  visibility: hidden;
+  transition: visibility 0s 0.8s;
+}
+.book[data-out] :is(.book-lining, .book-title-page) {
+  visibility: visible;
+  transition-delay: 0s;
+}
+@keyframes book-peek {
+  40%, 55% { transform: rotateY(-38deg); }
+}
+
+@container (min-width: 700px) {
+  .shelf-stage {
+    --u: min(1.2px, calc(100cqw / 760));
+    --row-h: 0;
+    height: calc(var(--u) * 420);
+  }
+  .book {
+    --x: var(--xd);
+  }
+  .shelf-plank[data-second] {
+    display: none;
+  }
+}
+
+/* ---------- The folders ---------- */
+
+.burst-cover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+.burst-cover:active {
+  cursor: grabbing;
+}
+
+/* ---------- Reduced motion, and no JavaScript ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-word,
+  .shelf-scene,
+  .book,
+  .book[data-out],
+  .book-board {
+    transition: none;
+  }
+  .book[data-out] .book-board {
+    animation: none;
+  }
+  .folder,
+  .folder * {
+    transition: none !important;
+  }
+  [data-play] :is([class^='tile-'], [class*=' tile-']) {
+    animation: none;
+  }
+}
+@media (scripting: none) {
+  .letter-sheet {
+    clip-path: none !important;
+  }
+  .ink-word {
+    background-position: 0% 0;
+  }
+  [data-play] :is([class^='tile-'], [class*=' tile-']) {
+    animation: none;
+  }
+}

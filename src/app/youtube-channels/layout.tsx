@@ -1,9 +1,6 @@
-import type { Metadata } from 'next'
+import { pageMeta } from '@/lib/page-meta'
 
-export const metadata: Metadata = {
-  title: 'YouTube Channels — William Lee',
-  description: 'Channels I watch and recommend.',
-}
+export const metadata = pageMeta('YouTube Channels', "Channels I watch and recommend.", '/youtube-channels')
 
 export default function YoutubeChannelsLayout({
   children,

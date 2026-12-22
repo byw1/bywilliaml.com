@@ -1,12 +1,9 @@
-import type { Metadata } from 'next'
+import { pageMeta } from '@/lib/page-meta'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { SetupView } from '@/components/setup/setup-view'
 
-export const metadata: Metadata = {
-  title: 'Setup — William L',
-  description: 'My desk, in 3D: the monitors, peripherals and chair I use every day and recommend.',
-}
+export const metadata = pageMeta('Setup', "My desk, in 3D: the monitors, peripherals and chair I use every day and recommend.", '/setup')
 
 export default function SetupPage() {
   return (

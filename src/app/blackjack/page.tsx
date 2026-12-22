@@ -1,566 +1,287 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Coins } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { mulberry32 } from '@/lib/utils'
+import { ArrowLeft, Coins } from 'lucide-react'
+import { FlatTable } from '@/components/blackjack/flat-table'
+import { CoinCounter } from '@/components/games/coin-counter'
+import { SceneBoundary } from '@/components/games/scene-boundary'
+import { useReducedMotionSetting, useSceneMode } from '@/components/games/use-scene-mode'
+import { buildDeck, cardName, handTotal, isBlackjack, settle, type Card, type Outcome } from '@/lib/blackjack/game'
+import { playSound } from '@/lib/sound'
 
-type Suit = '♠' | '♥' | '♦' | '♣'
-type Rank = 'A' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K'
+// three is a big bundle and touches the browser on import, so the table loads
+// after the page, and the controls work while it does.
+const TableScene = dynamic(() => import('@/components/blackjack/table-scene'), { ssr: false })
 
-interface Card {
-  suit: Suit
-  rank: Rank
-  hidden?: boolean
-}
+type Phase = 'opening' | 'betting' | 'playing' | 'dealer' | 'result'
 
-const SUITS: Suit[] = ['♠', '♥', '♦', '♣']
-const RANKS: Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
+const BUY_IN = 50
+const MAX_BET = 25
+const CHIPS = [
+  { value: 1, className: 'bg-[#e9e6df] text-[#33415f] border-[#33415f]' },
+  { value: 5, className: 'bg-[#c22733] text-white border-white' },
+  { value: 10, className: 'bg-[#2b5fb0] text-white border-white' },
+  { value: 25, className: 'bg-[#1f8a55] text-white border-white' },
+]
 
-function buildDeck(): Card[] {
-  const deck: Card[] = []
-  for (const suit of SUITS) {
-    for (const rank of RANKS) {
-      deck.push({ suit, rank })
-    }
+function resultMessage(outcome: Outcome, payout: number) {
+  switch (outcome) {
+    case 'blackjack':
+      return `Blackjack! +${payout}`
+    case 'dealer-bust':
+      return `Dealer busts! +${payout}`
+    case 'win':
+      return `You win! +${payout}`
+    case 'push':
+      return payout > 0 ? 'Push. Bet returned' : 'Push'
+    case 'bust':
+      return 'Bust! You lose'
+    case 'lose':
+      return 'Dealer wins'
   }
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[deck[i], deck[j]] = [deck[j], deck[i]]
-  }
-  return deck
 }
 
-function cardValue(card: Card): number {
-  if (['J', 'Q', 'K'].includes(card.rank)) return 10
-  if (card.rank === 'A') return 11
-  return parseInt(card.rank)
-}
-
-function handTotal(hand: Card[]): number {
-  let total = 0
-  let aces = 0
-  for (const card of hand) {
-    if (card.hidden) continue
-    total += cardValue(card)
-    if (card.rank === 'A') aces++
-  }
-  while (total > 21 && aces > 0) {
-    total -= 10
-    aces--
-  }
-  return total
-}
-
-function isRed(suit: Suit) {
-  return suit === '♥' || suit === '♦'
-}
-
-function CoinCounter({ value }: { value: number }) {
-  const [displayed, setDisplayed] = useState(value)
-
-  useEffect(() => {
-    if (displayed === value) return
-    const diff = value - displayed
-    const step = Math.sign(diff) * Math.max(1, Math.ceil(Math.abs(diff) / 15))
-    const timer = setTimeout(() => {
-      setDisplayed((d) => {
-        const next = d + step
-        if ((step > 0 && next > value) || (step < 0 && next < value)) return value
-        return next
-      })
-    }, 25)
-    return () => clearTimeout(timer)
-  }, [value, displayed])
-
-  return <span className="tabular-nums">{displayed}</span>
-}
-
-function Confetti({ burstKey, big }: { burstKey: number; big: boolean }) {
-  if (burstKey === 0) return null
-  const count = big ? 40 : 14
-  const emojis = big ? ['🃏', '🎉', '✨', '💰', '🎊'] : ['✨', '🪙', '⭐']
-
-  // Seeded by burstKey so a re-render mid-flight recomputes the exact same
-  // trajectories — particles no longer teleport when parent state changes.
-  const rng = mulberry32(burstKey * 7919)
-
-  return (
-    <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
-      {Array.from({ length: count }).map((_, i) => {
-        const angle = (Math.PI * 2 * i) / count + rng() * 0.6
-        const distance = 100 + rng() * 160
-        const rotate = rng() * 720 - 360
-        const emoji = emojis[Math.floor(rng() * emojis.length)]
-        return (
-          <motion.div
-            key={`${burstKey}-${i}`}
-            initial={{ x: 0, y: 0, opacity: 1, scale: 0.4, rotate: 0 }}
-            animate={{
-              x: Math.cos(angle) * distance,
-              y: Math.sin(angle) * distance + 60,
-              opacity: 0,
-              scale: 1,
-              rotate,
-            }}
-            transition={{ duration: 1.2, ease: 'easeOut' }}
-            className="absolute text-xl"
-          >
-            {emoji}
-          </motion.div>
-        )
-      })}
-    </div>
-  )
-}
-
-function PlayingCard({ card, index }: { card: Card; index: number }) {
-  const red = isRed(card.suit)
-
-  // Deterministic wobble derived from the card itself — same idiom as the
-  // polaroid caption tilt, and pure during render.
-  const wobble = ((index * 31 + card.rank.charCodeAt(0) + card.suit.charCodeAt(0)) % 11) - 5
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: -30, rotate: wobble }}
-      animate={{ opacity: 1, y: 0, rotate: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.1 }}
-      className="relative flex-shrink-0"
-      style={{
-        width: 64,
-        height: 92,
-        marginLeft: index > 0 ? -20 : 0,
-        zIndex: index,
-      }}
-    >
-      {card.hidden ? (
-        <div
-          className="w-full h-full rounded-lg border border-white/20"
-          style={{
-            background:
-              'repeating-linear-gradient(45deg, #1a1a2e 0px, #1a1a2e 4px, #16213e 4px, #16213e 8px)',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-          }}
-        />
-      ) : (
-        <div
-          className="w-full h-full rounded-lg border border-white/15 flex flex-col items-center justify-between p-1.5"
-          style={{
-            background: 'linear-gradient(145deg, #1e1e2e 0%, #12121e 100%)',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-          }}
-        >
-          <div className={`text-xs font-bold self-start leading-none ${red ? 'text-red-400' : 'text-white'}`}>
-            {card.rank}
-            <br />
-            <span className="text-[10px]">{card.suit}</span>
-          </div>
-          <span className={`text-2xl ${red ? 'text-red-400' : 'text-white'}`}>
-            {card.suit}
-          </span>
-          <div className={`text-xs font-bold self-end leading-none rotate-180 ${red ? 'text-red-400' : 'text-white'}`}>
-            {card.rank}
-            <br />
-            <span className="text-[10px]">{card.suit}</span>
-          </div>
-        </div>
-      )}
-    </motion.div>
-  )
-}
-
-type GameState = 'betting' | 'playing' | 'dealerTurn' | 'result'
+const BUTTON =
+  'min-h-12 flex-1 rounded-full px-6 text-sm font-semibold tracking-wide transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none'
+const PRIMARY = `${BUTTON} bg-white text-black hover:bg-white/85`
+const SECONDARY = `${BUTTON} border border-white/20 bg-black/60 text-white backdrop-blur hover:bg-white/15`
 
 export default function BlackjackPage() {
-  const [coins, setCoins] = useState(50)
+  const mode = useSceneMode()
+  const reduced = useReducedMotionSetting()
+
+  const [coins, setCoins] = useState(BUY_IN)
   const [bet, setBet] = useState(5)
-  // Starts empty — deal()/dealFree() always build a fresh deck, and an
-  // impure buildDeck() in the state initializer would run during render.
-  const [deck, setDeck] = useState<Card[]>([])
-  const [playerHand, setPlayerHand] = useState<Card[]>([])
-  const [dealerHand, setDealerHand] = useState<Card[]>([])
-  const [gameState, setGameState] = useState<GameState>('betting')
-  const [message, setMessage] = useState('coming soon — play some blackjack')
-  const [confettiBurst, setConfettiBurst] = useState(0)
-  const [bigWin, setBigWin] = useState(false)
-  const [justWon, setJustWon] = useState(false)
-  const [shaking, setShaking] = useState(false)
-  const [firstDeal, setFirstDeal] = useState(true)
-  // True while playing the opening hand, which never collected a stake —
-  // payouts for it are net-only so coins can't be minted from nothing.
-  const [freeHand, setFreeHand] = useState(false)
+  const [player, setPlayer] = useState<Card[]>([])
+  const [dealer, setDealer] = useState<Card[]>([])
+  const [phase, setPhase] = useState<Phase>('opening')
+  const [message, setMessage] = useState('Shuffling up')
+  const [round, setRound] = useState(0)
+  /** Coins sitting in the bet circle while a round is live or just settled. */
+  const [pile, setPile] = useState(0)
+  const [win, setWin] = useState(0)
+  const deck = useRef<Card[]>([])
+  // The opening hand never collected a stake, so it settles for profit only.
+  const staked = useRef(false)
+  const timers = useRef(new Set<number>())
 
-  const maxBet = Math.max(1, Math.min(25, coins || 1))
-
-  // Auto-deal a free hand on first load
+  const later = useCallback((run: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timers.current.delete(id)
+      run()
+    }, ms)
+    timers.current.add(id)
+  }, [])
   useEffect(() => {
-    if (firstDeal) {
-      const timer = setTimeout(() => {
-        setFirstDeal(false)
-        dealFree()
-      }, 600)
-      return () => clearTimeout(timer)
+    const pending = timers.current
+    return () => {
+      pending.forEach((id) => window.clearTimeout(id))
+      pending.clear()
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const finish = (playerHand: Card[], dealerHand: Card[], stake: number) => {
+    const { outcome, payout } = settle(playerHand, dealerHand, stake, staked.current)
+    setPhase('result')
+    setMessage(resultMessage(outcome, payout))
+    setCoins((c) => c + payout)
+    setPile(payout)
+    if (outcome === 'win' || outcome === 'dealer-bust' || outcome === 'blackjack') {
+      setWin((w) => w + 1)
+      playSound('win')
+      playSound('chip')
+    } else if (outcome !== 'push') playSound('lose')
+  }
+
+  const dealerTurn = (playerHand: Card[], dealerHand: Card[], stake: number) => {
+    setPhase('dealer')
+    setMessage('Dealer plays')
+    let hand: Card[] = dealerHand.map((c) => ({ ...c, hidden: false }))
+    setDealer(hand)
+    playSound('card')
+    const step = () => {
+      // A natural ends the round: the dealer only turns the card over.
+      if (handTotal(hand) < 17 && !isBlackjack(playerHand)) {
+        hand = [...hand, deck.current.shift()!]
+        setDealer(hand)
+        playSound('card')
+        later(step, 750)
+      } else finish(playerHand, hand, stake)
+    }
+    later(step, 750)
+  }
+
+  const deal = (stake: number, free: boolean) => {
+    deck.current = buildDeck()
+    const [p1, d1, p2, d2] = deck.current.splice(0, 4)
+    const playerHand = [p1, p2]
+    const dealerHand = [d1, { ...d2, hidden: true }]
+    staked.current = !free
+    if (!free) setCoins((c) => c - stake)
+    setPile(free ? 0 : stake)
+    setPlayer(playerHand)
+    setDealer(dealerHand)
+    setRound((r) => r + 1)
+    setPhase('playing')
+    setMessage(free ? 'First hand is free. Hit or stand?' : 'Hit or stand?')
+    for (let i = 0; i < 4; i++) later(() => playSound('card'), i * 160 + 200)
+    if (isBlackjack(playerHand)) {
+      setPhase('dealer')
+      setMessage('Blackjack!')
+      later(() => dealerTurn(playerHand, dealerHand, stake), 1200)
+    }
+  }
+
+  // The free opening hand, dealt once the page has settled.
   useEffect(() => {
-    if (coins > 0 && bet > coins) setBet(Math.min(coins, maxBet))
-  }, [coins, bet, maxBet])
-
-
-  const deal = () => {
-    if (coins < bet) {
-      setShaking(true)
-      setTimeout(() => setShaking(false), 500)
-      return
-    }
-
-    const newDeck = buildDeck()
-    setDeck(newDeck)
-    setJustWon(false)
-    setBigWin(false)
-
-    const p1 = newDeck[0]
-    const d1 = newDeck[1]
-    const p2 = newDeck[2]
-    const d2 = { ...newDeck[3], hidden: true }
-
-    setPlayerHand([p1, p2])
-    setDealerHand([d1, d2])
-    setDeck(newDeck.slice(4))
-    setCoins((c) => c - bet)
-    setFreeHand(false)
-    setGameState('playing')
-    setMessage('hit or stand?')
-
-    const playerTotal = cardValue(p1) + cardValue(p2)
-    let adjustedTotal = playerTotal
-    if (p1.rank === 'A' && p2.rank === 'A') adjustedTotal = 12
-    if (adjustedTotal === 21) {
-      setTimeout(() => {
-        setDealerHand([d1, newDeck[3]])
-        resolveGame([p1, p2], [d1, newDeck[3]], newDeck.slice(4))
-      }, 600)
-    }
-  }
-
-  const dealFree = () => {
-    const newDeck = buildDeck()
-    setDeck(newDeck)
-    setJustWon(false)
-    setBigWin(false)
-
-    const p1 = newDeck[0]
-    const d1 = newDeck[1]
-    const p2 = newDeck[2]
-    const d2 = { ...newDeck[3], hidden: true }
-
-    setPlayerHand([p1, p2])
-    setDealerHand([d1, d2])
-    setDeck(newDeck.slice(4))
-    setFreeHand(true)
-    setGameState('playing')
-    setMessage('first hand is free — hit or stand?')
-  }
+    const id = window.setTimeout(() => deal(5, true), 900)
+    return () => window.clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const hit = () => {
-    if (gameState !== 'playing') return
-    const card = deck[0]
-    const newDeck = deck.slice(1)
-    const newHand = [...playerHand, card]
-    setPlayerHand(newHand)
-    setDeck(newDeck)
-
-    const total = handTotal(newHand)
+    if (phase !== 'playing') return
+    const hand = [...player, deck.current.shift()!]
+    setPlayer(hand)
+    playSound('card')
+    const total = handTotal(hand)
     if (total > 21) {
-      setGameState('result')
-      setMessage('bust! you lose')
+      setPhase('dealer')
+      later(() => finish(hand, dealer, bet), 550)
     } else if (total === 21) {
-      stand(newHand, newDeck)
+      setPhase('dealer')
+      later(() => dealerTurn(hand, dealer, bet), 550)
     }
   }
 
-  const stand = (pHand?: Card[], currentDeck?: Card[]) => {
-    const pH = pHand || playerHand
-    const dk = currentDeck || deck
-
-    setGameState('dealerTurn')
-    const revealedDealer = dealerHand.map((c) => ({ ...c, hidden: false }))
-    setDealerHand(revealedDealer)
-
-    let dHand = [...revealedDealer]
-    let d = [...dk]
-
-    const dealerPlay = () => {
-      const dTotal = handTotal(dHand)
-      if (dTotal < 17) {
-        const card = d[0]
-        d = d.slice(1)
-        dHand = [...dHand, { ...card, hidden: false }]
-        setDealerHand([...dHand])
-        setDeck([...d])
-        setTimeout(dealerPlay, 500)
-      } else {
-        resolveGame(pH, dHand, d)
-      }
-    }
-
-    setTimeout(dealerPlay, 500)
+  const maxBet = Math.min(MAX_BET, coins)
+  const nextRound = () => {
+    setPhase('betting')
+    setPile(0)
+    setBet((b) => Math.max(1, Math.min(b, maxBet)))
+    setMessage(coins > 0 ? 'Place your bet' : 'Out of coins')
+    playSound('chip')
+  }
+  const changeBet = (value: number) => {
+    setBet(Math.max(1, Math.min(value, maxBet)))
+    playSound('chip')
   }
 
-  const resolveGame = (pH: Card[], dH: Card[], remainingDeck: Card[]) => {
-    const pTotal = handTotal(pH)
-    const dTotal = handTotal(dH)
-    setGameState('result')
-    setDeck(remainingDeck)
+  const betting = phase === 'betting'
+  const swept = betting
+  // While betting, the chips slide across live as the bet changes.
+  const circle = betting ? Math.min(bet, coins) : pile
+  const bank = betting ? coins - circle : phase === 'result' ? coins - pile : coins
 
-    const isBlackjack = pH.length === 2 && pTotal === 21
-
-    // A paid hand gets its stake back on top of the profit; the free opening
-    // hand never staked anything, so it's paid profit only. Net outcomes are
-    // identical either way — no coins are minted from nothing.
-    const stakeBack = freeHand ? 0 : bet
-
-    if (pTotal > 21) {
-      setMessage('bust! you lose')
-    } else if (dTotal > 21) {
-      const winnings = bet + stakeBack
-      setCoins((c) => c + winnings)
-      setMessage(`dealer busts! +${winnings}`)
-      triggerWin(false)
-    } else if (isBlackjack && !(dH.length === 2 && dTotal === 21)) {
-      const winnings = Math.floor(bet * 1.5) + stakeBack
-      setCoins((c) => c + winnings)
-      setMessage(`BLACKJACK! +${winnings}`)
-      triggerWin(true)
-    } else if (pTotal > dTotal) {
-      const winnings = bet + stakeBack
-      setCoins((c) => c + winnings)
-      setMessage(`you win! +${winnings}`)
-      triggerWin(false)
-    } else if (pTotal === dTotal) {
-      if (stakeBack > 0) {
-        setCoins((c) => c + stakeBack)
-        setMessage('push — bet returned')
-      } else {
-        setMessage('push')
-      }
-    } else {
-      setMessage('dealer wins')
-    }
-  }
-
-  const triggerWin = (big: boolean) => {
-    setJustWon(true)
-    setBigWin(big)
-    setConfettiBurst((k) => k + 1)
-    setTimeout(() => setJustWon(false), 1400)
-    setTimeout(() => setBigWin(false), 900)
-  }
-
-  const playerTotal = handTotal(playerHand)
-  const dealerTotal = handTotal(dealerHand)
+  const flat = <FlatTable player={player} dealer={dealer} swept={swept} />
 
   return (
-    <div className="min-h-[100dvh] bg-black flex flex-col items-center justify-center gap-6 px-4 relative overflow-hidden">
-      <AnimatePresence>
-        {bigWin && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 0.3, 0] }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.8 }}
-            className="fixed inset-0 bg-yellow-400 pointer-events-none z-40"
-          />
+    <main className="relative flex min-h-[100dvh] flex-col justify-between overflow-hidden bg-black">
+      <div className="absolute inset-0">
+        {mode === '3d' ? (
+          <SceneBoundary fallback={flat}>
+            <TableScene player={player} dealer={dealer} swept={swept} round={round} bank={bank} pile={circle} win={win} reduced={reduced} />
+          </SceneBoundary>
+        ) : (
+          mode === 'flat' && flat
         )}
-      </AnimatePresence>
-
-      <div className="text-center">
-        <motion.h1
-          className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-2"
-          style={{
-            background: 'linear-gradient(90deg, #ffffff 0%, #facc15 50%, #ffffff 100%)',
-            backgroundSize: '200% auto',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-          }}
-          animate={{ backgroundPosition: ['200% center', '-200% center'] }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-        >
-          BLACKJACK
-        </motion.h1>
-        <p className="text-white/40 text-xs tracking-widest uppercase mb-1">coming soon</p>
-        <p className="text-white/50 text-sm tracking-wide min-h-[20px]">{message}</p>
       </div>
 
-      <motion.div
-        animate={{ x: shaking ? [-4, 4, -4, 4, 0] : 0 }}
-        transition={{ duration: 0.4 }}
-        className="relative bg-gradient-to-b from-neutral-800 to-neutral-900 rounded-3xl p-5 pt-4 border border-white/10 w-full max-w-[340px]"
-        style={{
-          boxShadow: justWon
-            ? '0 0 60px rgba(250, 204, 21, 0.5), 0 0 0 1px rgba(250, 204, 21, 0.3)'
-            : '0 25px 50px -12px rgba(0,0,0,0.5)',
-          transition: 'box-shadow 0.4s ease',
-        }}
-      >
-        <Confetti burstKey={confettiBurst} big={bigWin} />
-
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4 px-1">
-          <motion.span
-            animate={{ scale: justWon ? [1, 1.2, 1] : 1 }}
-            transition={{ duration: 0.5 }}
-            className="text-yellow-400 text-sm font-medium flex items-center gap-1.5"
+      <header className="pointer-events-none relative z-10 bg-gradient-to-b from-black via-black/70 to-transparent px-5 pb-10 pt-5 sm:px-6 sm:pt-6">
+        <div className="flex items-center justify-between">
+          <Link
+            href="/"
+            className="pointer-events-auto flex items-center gap-2 rounded text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
-            <Coins className="h-4 w-4" />
+            <ArrowLeft size={20} aria-hidden="true" />
+            <span className="text-sm tracking-wide">Home</span>
+          </Link>
+          <p className="flex items-center gap-1.5 text-sm font-medium text-yellow-300">
+            <Coins className="size-4" aria-hidden="true" />
             <CoinCounter value={coins} />
-          </motion.span>
-          <span className="text-white/30 text-xs uppercase tracking-widest">blackjack</span>
+            <span className="sr-only">coins</span>
+          </p>
         </div>
+        <h1 className="mt-3 text-center text-3xl font-bold tracking-tight text-white sm:mt-0 sm:text-4xl">Blackjack</h1>
+        <p className="mt-1 text-center text-sm text-white/70" role="status">
+          {message}
+        </p>
+      </header>
 
-        {/* Dealer hand */}
-        <div className="mb-1">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-white/40 text-[10px] uppercase tracking-widest">dealer</span>
-            {dealerHand.length > 0 && (
-              <span className="text-white/50 text-xs tabular-nums">{dealerTotal}</span>
-            )}
-          </div>
-          <div className="flex items-center justify-center min-h-[96px] bg-black/30 rounded-xl p-2">
-            {dealerHand.length > 0 ? (
-              <div className="flex">
-                {dealerHand.map((card, i) => (
-                  <PlayingCard key={`d-${i}`} card={card} index={i} />
-                ))}
-              </div>
-            ) : (
-              <span className="text-white/15 text-xs">—</span>
-            )}
-          </div>
-        </div>
+      {/* What the canvas shows, for screen readers. */}
+      <p className="sr-only" aria-live="polite">
+        {!swept && player.length > 0 &&
+          `You have ${player.map(cardName).join(', ')}, total ${handTotal(player)}. Dealer shows ${dealer.map(cardName).join(', ')}, total ${handTotal(dealer)}.`}
+      </p>
 
-        {/* Player hand */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-white/40 text-[10px] uppercase tracking-widest">you</span>
-            {playerHand.length > 0 && (
-              <span
-                className={`text-xs tabular-nums ${
-                  playerTotal > 21
-                    ? 'text-red-400'
-                    : playerTotal === 21
-                      ? 'text-green-400'
-                      : 'text-white/50'
-                }`}
+      <div className="relative z-10 bg-gradient-to-t from-black via-black/80 to-transparent px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-12">
+        <div className="mx-auto flex max-w-sm flex-col gap-4">
+          {betting && coins > 0 && (
+            <div className="flex items-center justify-center gap-3" role="group" aria-label={`Bet, now ${circle} coins`}>
+              {CHIPS.map(({ value, className }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => changeBet(bet + value)}
+                  disabled={bet >= maxBet}
+                  aria-label={`Add ${value} to the bet`}
+                  className={`grid size-12 place-items-center rounded-full border-[3px] border-dashed text-sm font-bold shadow-lg transition hover:-translate-y-1 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none ${className}`}
+                >
+                  {value}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => changeBet(1)}
+                disabled={bet <= 1}
+                className="min-h-11 rounded-full px-2 text-xs text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-35"
               >
-                {playerTotal}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center justify-center min-h-[96px] bg-black/30 rounded-xl p-2">
-            {playerHand.length > 0 ? (
-              <div className="flex">
-                {playerHand.map((card, i) => (
-                  <PlayingCard key={`p-${i}`} card={card} index={i} />
-                ))}
-              </div>
-            ) : (
-              <span className="text-white/15 text-xs">—</span>
-            )}
-          </div>
-        </div>
-
-        {/* Bet slider — only during betting */}
-        {gameState === 'betting' && (
-          <div className="mb-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-white/50 text-xs uppercase tracking-widest">bet</span>
-              <span className="text-yellow-400 text-xs font-medium tabular-nums flex items-center gap-1">
-                <Coins className="h-3 w-3" />
-                {bet}
-              </span>
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={maxBet}
-              step={1}
-              value={Math.min(bet, maxBet)}
-              onChange={(e) => setBet(Number(e.target.value))}
-              className="w-full accent-yellow-400 cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] text-white/30 mt-1">
-              <span>1</span>
-              <span>{maxBet}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Action buttons */}
-        <div className="flex gap-2">
-          {gameState === 'betting' && (
-            <motion.button
-              onClick={deal}
-              disabled={coins < bet}
-              whileTap={{ scale: 0.95 }}
-              className="flex-1 py-3 rounded-xl font-medium text-sm tracking-wide bg-green-600 text-white hover:bg-green-500 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              {coins >= bet ? `deal (${bet})` : 'out of coins'}
-            </motion.button>
-          )}
-
-          {gameState === 'playing' && (
-            <>
-              <motion.button
-                onClick={hit}
-                whileTap={{ scale: 0.95 }}
-                className="flex-1 py-3 rounded-xl font-medium text-sm tracking-wide bg-white/10 text-white hover:bg-white/15 transition-colors"
-              >
-                hit
-              </motion.button>
-              <motion.button
-                onClick={() => stand()}
-                whileTap={{ scale: 0.95 }}
-                className="flex-1 py-3 rounded-xl font-medium text-sm tracking-wide bg-white/10 text-white hover:bg-white/15 transition-colors"
-              >
-                stand
-              </motion.button>
-            </>
-          )}
-
-          {gameState === 'dealerTurn' && (
-            <div className="flex-1 py-3 rounded-xl text-center text-sm tracking-wide text-white/40">
-              dealer playing...
+                Clear
+              </button>
             </div>
           )}
 
-          {gameState === 'result' && (
-            <motion.button
-              onClick={() => {
-                setPlayerHand([])
-                setDealerHand([])
-                setGameState('betting')
-                setMessage('place your bet')
-              }}
-              whileTap={{ scale: 0.95 }}
-              className="flex-1 py-3 rounded-xl font-medium text-sm tracking-wide bg-white/10 text-white hover:bg-white/15 transition-colors"
-            >
-              play again
-            </motion.button>
-          )}
+          {/* Inset on phones to clear the sound button in the corner. */}
+          <div className="flex gap-3 px-11 sm:px-0">
+            {betting &&
+              (coins > 0 ? (
+                <button type="button" onClick={() => deal(circle, false)} className={PRIMARY}>
+                  Deal for {circle}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCoins(BUY_IN)
+                    setBet(5)
+                    setMessage('Place your bet')
+                    playSound('chip')
+                  }}
+                  className={PRIMARY}
+                >
+                  Get {BUY_IN} more coins
+                </button>
+              ))}
+            {(phase === 'playing' || phase === 'dealer' || phase === 'opening') && (
+              <>
+                <button type="button" onClick={hit} disabled={phase !== 'playing'} className={PRIMARY}>
+                  Hit
+                </button>
+                <button type="button" onClick={() => phase === 'playing' && dealerTurn(player, dealer, bet)} disabled={phase !== 'playing'} className={SECONDARY}>
+                  Stand
+                </button>
+              </>
+            )}
+            {phase === 'result' && (
+              <button type="button" onClick={nextRound} className={PRIMARY}>
+                Next hand
+              </button>
+            )}
+          </div>
         </div>
-      </motion.div>
-
-      <Link
-        href="/"
-        className="text-white/40 text-xs hover:text-white/70 transition-colors tracking-wide"
-      >
-        ← back home
-      </Link>
-    </div>
+      </div>
+    </main>
   )
 }

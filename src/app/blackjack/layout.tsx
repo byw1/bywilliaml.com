@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 // segment layout — a server module regardless of what its page does.
 export const metadata: Metadata = {
   title: 'Blackjack — William Lee',
-  description: 'A little blackjack while the projects page is under construction.',
+  description: 'A real blackjack table, in your browser. Your first hand is free.',
 }
 
 export default function BlackjackLayout({

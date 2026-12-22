@@ -5,10 +5,11 @@ Production runs on [Cloudflare Workers](https://developers.cloudflare.com/worker
 ## The Cloudflare setup
 
 - **`wrangler.jsonc`** describes the Worker: its assets, the `DB` database, the `IMAGES` binding that resizes pictures for `next/image`, and the plain settings (`APP_URL`, `ADMIN_EMAILS`).
-- **`worker.js`** is the entry point. It wraps OpenNext's Worker to give resized pictures a week of browser caching, which OpenNext leaves out.
+- **`worker.js`** is the entry point. It wraps OpenNext's Worker to send `http://` visitors to `https://`, and to give resized pictures a week of browser caching, which OpenNext leaves out.
 - **`open-next.config.ts`** serves prerendered pages from the deploy itself, read-only. If a page ever needs `revalidate`, add an R2 cache there first.
 - **`public/_headers`** sets caching for files in `public/`. Cloudflare serves those before Next runs, so `headers()` in `next.config.ts` has no effect on them.
 - **Database**: Cloudflare D1 (SQLite), named `bywilliaml-com`. `/meet`, `/admin` and `/date` use it.
+- **Domain**: a route, `bywilliaml.com/*`, added in the dashboard under the Worker's **Domains** tab. It catches visitors before the DNS record's target is contacted, but it needs that record to exist and be proxied (orange cloud). The record still names the old Railway host, which receives no traffic. Don't delete the record without adding `bywilliaml.com` as a custom domain straight after.
 
 ## Secrets
 

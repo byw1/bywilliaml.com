@@ -1,9 +1,10 @@
 "use client"
 
 import * as THREE from "three"
+import { Panel, Studio } from "@/components/three/scene-canvas"
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { useFrame, useThree } from "@react-three/fiber"
-import { Environment, Lightformer, RoundedBox } from "@react-three/drei"
+import { RoundedBox } from "@react-three/drei"
 import type { GearId } from "@/app/setup/gear"
 import type { Look } from "./la-sky"
 import { DESK_Y, FOCUS } from "./poses"
@@ -158,12 +159,12 @@ function Lights({ look }: { look: Look }) {
       {[-0.36, 0.36].map((x) => (
         <pointLight key={x} position={[x, 1.1, -1.9]} intensity={look.led * 0.45} distance={2.2} color="#8b5cf6" />
       ))}
-      <Environment resolution={128} frames={1} environmentIntensity={look.env}>
-        <Lightformer form="rect" intensity={2.2} position={[0, 3, 1]} scale={[4, 1.4, 1]} rotation={[Math.PI / 2, 0, 0]} />
-        <Lightformer form="rect" intensity={1.6} color="#c4b5fd" position={[-3, 1.4, -1]} scale={[2, 2, 1]} rotation={[0, Math.PI / 2, 0]} />
-        <Lightformer form="rect" intensity={1.2} position={[3, 1.6, 1]} scale={[2, 2, 1]} rotation={[0, -Math.PI / 2, 0]} />
-        <Lightformer form="rect" intensity={0.7} position={[0, 1.4, 4]} scale={[4, 1.5, 1]} rotation={[0, Math.PI, 0]} />
-      </Environment>
+      <Studio intensity={look.env}>
+        <Panel intensity={2.2} position={[0, 3, 1]} scale={[4, 1.4, 1]} rotation={[Math.PI / 2, 0, 0]} />
+        <Panel intensity={1.6} color="#c4b5fd" position={[-3, 1.4, -1]} scale={[2, 2, 1]} rotation={[0, Math.PI / 2, 0]} />
+        <Panel intensity={1.2} position={[3, 1.6, 1]} scale={[2, 2, 1]} rotation={[0, -Math.PI / 2, 0]} />
+        <Panel intensity={0.7} position={[0, 1.4, 4]} scale={[4, 1.5, 1]} rotation={[0, Math.PI, 0]} />
+      </Studio>
     </>
   )
 }

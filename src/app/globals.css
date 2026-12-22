@@ -148,3 +148,98 @@ body {
 .intro-skip {
   animation: intro-skip 0.6s ease-out 0.9s backwards;
 }
+
+/* Page turns. <html data-turn> is set by page-turn.tsx; without it, both
+   pictures are dropped at once and the new page is simply there. */
+::view-transition {
+  pointer-events: none;
+  background: #000;
+}
+::view-transition-group(.page-in),
+::view-transition-group(.page-out),
+::view-transition-old(.page-out),
+::view-transition-new(.page-in) {
+  animation: none;
+}
+::view-transition-old(.page-out) {
+  display: none;
+}
+html[data-turn] {
+  &::view-transition-image-pair(.page-out),
+  &::view-transition-image-pair(.page-in) {
+    animation-duration: 0.75s;
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
+    animation-fill-mode: both;
+  }
+  &::view-transition-old(.page-out) {
+    display: block;
+  }
+}
+/* The page being turned always lies on top of the one that stays. The pages
+   are black, so a turning one also gets a lit, gilt edge, which shows through
+   the picture while it thins for a moment. */
+html[data-turn='forward'] {
+  &::view-transition-group(.page-out) {
+    z-index: 1;
+  }
+  &::view-transition-image-pair(.page-out) {
+    animation-name: page-turn-away;
+  }
+  &::view-transition-old(.page-out) {
+    animation: page-thin 0.75s linear both;
+  }
+  &::view-transition-image-pair(.page-in) {
+    animation-name: page-uncover;
+  }
+}
+html[data-turn='back'] {
+  &::view-transition-group(.page-in) {
+    z-index: 1;
+  }
+  &::view-transition-image-pair(.page-in) {
+    animation-name: page-turn-away;
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(0.75, 0, 0.55, 0.95);
+  }
+  &::view-transition-new(.page-in) {
+    animation: page-thin 0.75s linear reverse both;
+  }
+  &::view-transition-image-pair(.page-out) {
+    animation-name: page-uncover;
+    animation-direction: reverse;
+  }
+}
+html[data-turn]::view-transition-image-pair(.page-out),
+html[data-turn]::view-transition-image-pair(.page-in) {
+  transform-origin: 0 var(--turn-from, 50vh);
+  background: linear-gradient(to right, #0d0b09 45%, #4b3d28 88%, #c9a868 99%, #ffeec4);
+}
+html[data-turn='forward']::view-transition-image-pair(.page-in),
+html[data-turn='back']::view-transition-image-pair(.page-out) {
+  background: none;
+}
+html[data-turn='back']::view-transition-image-pair(.page-in) {
+  transform-origin: 0 50vh;
+}
+@keyframes page-turn-away {
+  from {
+    transform: perspective(1800px) rotateY(0deg);
+  }
+  to {
+    transform: perspective(1800px) rotateY(-97deg);
+  }
+}
+@keyframes page-thin {
+  from {
+    opacity: 1;
+  }
+  35%,
+  to {
+    opacity: 0.62;
+  }
+}
+@keyframes page-uncover {
+  from {
+    filter: brightness(0.2);
+  }
+}

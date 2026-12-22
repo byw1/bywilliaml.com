@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment, Html, Lightformer } from '@react-three/drei'
+import { useFrame, useThree } from '@react-three/fiber'
+import { Html } from '@react-three/drei'
 import * as THREE from 'three'
+import { Panel, SceneCanvas, Studio } from '@/components/three/scene-canvas'
 import { clamp01, damp, easeInOut, easeOutCubic, fitUv, roundedRect } from '@/components/games/three-utils'
 import { CHIP_VALUES, handTotal, toChips, type Card, type ChipValue } from '@/lib/blackjack/game'
 import { cardBack, cardFace, chipSide, chipTop, feltTexture } from './art'
@@ -415,11 +416,10 @@ export default function TableScene({
 }) {
   const spots = useMemo(() => chipSpots(bank, pile), [bank, pile])
   return (
-    <Canvas
+    <SceneCanvas
       aria-hidden
       frameloop="demand"
       shadows="percentage"
-      dpr={[1, 2]}
       camera={{ position: [0, 6, 5], fov: 34 }}
       gl={{ antialias: true, alpha: true }}
       style={{ position: 'absolute', inset: 0 }}
@@ -439,17 +439,17 @@ export default function TableScene({
         shadow-radius={5}
       />
       <WinLight win={reduced ? 0 : win} />
-      <Environment resolution={128} frames={1} environmentIntensity={0.5}>
-        <Lightformer intensity={3} position={[0, 5, -4]} scale={[8, 2, 1]} color="#ffe2b0" />
-        <Lightformer intensity={1.2} position={[-5, 3, 2]} scale={[2, 5, 1]} color="#a8c4ff" />
-        <Lightformer intensity={1.2} position={[5, 3, 2]} scale={[2, 5, 1]} />
-      </Environment>
+      <Studio intensity={0.5}>
+        <Panel intensity={3} position={[0, 5, -4]} scale={[8, 2, 1]} color="#ffe2b0" />
+        <Panel intensity={1.2} position={[-5, 3, 2]} scale={[2, 5, 1]} color="#a8c4ff" />
+        <Panel intensity={1.2} position={[5, 3, 2]} scale={[2, 5, 1]} />
+      </Studio>
       <Table />
       <Hand cards={dealer} dealer swept={swept} reduced={reduced} round={round} />
       <Hand cards={player} dealer={false} swept={swept} reduced={reduced} round={round} />
       {CHIP_VALUES.map((value) => (
         <ChipPool key={value} value={value} spots={spots[value]} reduced={reduced} />
       ))}
-    </Canvas>
+    </SceneCanvas>
   )
 }

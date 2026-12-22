@@ -1,8 +1,9 @@
 "use client"
 
 import * as THREE from "three"
+import { SceneCanvas } from "@/components/three/scene-canvas"
 import { useEffect, useMemo, useRef, type RefObject } from "react"
-import { Canvas, useFrame, useThree, type RootState } from "@react-three/fiber"
+import { useFrame, useThree, type RootState } from "@react-three/fiber"
 import { freezeOverlay, growOverlay, landingFov } from "./flight"
 import type { Look } from "./la-sky"
 import { FOV, HOME } from "./poses"
@@ -134,10 +135,10 @@ export interface DioramaProps {
 export default function RoomDiorama({ look, onReady, storeRef, ...rig }: DioramaProps & { look: Look; onReady: () => void; storeRef: RefObject<RootState | null> }) {
   const life = useRef<Life | null>(null)
   return (
-    <Canvas
+    <SceneCanvas
       frameloop="demand"
       shadows="percentage"
-      dpr={[1, 1.75]}
+      maxDpr={1.75}
       camera={{ position: [3.9, 3.0, 3.9], fov: LENS, near: 0.1, far: 40 }}
       onCreated={(s) => void (storeRef.current = s)}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
@@ -148,6 +149,6 @@ export default function RoomDiorama({ look, onReady, storeRef, ...rig }: Diorama
         <Scene look={look} />
         <FirstFrame onReady={onReady} />
       </Heartbeat>
-    </Canvas>
+    </SceneCanvas>
   )
 }

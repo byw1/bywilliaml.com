@@ -19,7 +19,19 @@ const nextConfig: NextConfig = {
       { source: "/builds", destination: "/projects", statusCode: 301 },
     ];
   },
+  async headers() {
+    // Files in public/ keep their names between deploys, so they get a week in
+    // the browser rather than forever. Rename a file to replace it instantly.
+    return [
+      {
+        source: "/:path*.(jpg|jpeg|png|webp|avif|svg)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
+      },
+    ];
+  },
   images: {
+    // Same week for the resized copies next/image serves.
+    minimumCacheTTL: 604800,
     remotePatterns: [
       {
         protocol: "https",

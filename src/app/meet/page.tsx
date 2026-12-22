@@ -7,7 +7,7 @@ import { databaseConfigured } from "@/lib/env";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Book a meeting — William L",
+  title: "Book a meeting — William Lee",
   description: "Find a time that works.",
 };
 

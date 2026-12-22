@@ -8,7 +8,7 @@ import { databaseConfigured } from "@/lib/env";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "You're booked — William L",
+  title: "You're booked — William Lee",
   // A booking page is per-person; keep it out of search results.
   robots: { index: false, follow: false },
 };

@@ -1,11 +1,12 @@
 'use client'
 
+import { LETTER_RECORDING } from '@/components/about/recordings'
 import { ParchmentLetter } from '@/components/ui/parchment-letter'
 
 /** William's letter. A client component so ParchmentLetter can walk the text and ink it word by word. */
 export function AboutLetter() {
   return (
-    <ParchmentLetter>
+    <ParchmentLetter recording={LETTER_RECORDING}>
       <div className="space-y-4 text-[22px] leading-[1.45] sm:text-[26px] xl:text-[28px]">
         <p>
           I was born in 2000, and honestly, I&apos;m still figuring out my life. I&apos;ve had a lot of unique

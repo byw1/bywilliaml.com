@@ -6,25 +6,53 @@
   --h: 240px;
   --t: 36px;
   position: relative;
-  display: flex;
   width: 100%;
   height: 520px;
   max-width: 320px;
+  transform: scale(var(--fit, 1));
+}
+/* Every book has a 3D space of its own, so CSS decides what goes over what.
+   Left to sort them all in one space, Chromium cut planes up where they
+   crossed and drew pieces of them in the wrong order. */
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
   align-items: center;
   justify-content: center;
   perspective: 1100px;
-  /* Shared 3D space, so the nearest book really is in front. */
-  transform-style: preserve-3d;
-  transform: scale(var(--fit, 1));
+  pointer-events: none;
 }
 @media (min-width: 640px) {
   .scene {
     --fit: 1.1;
   }
 }
-@media (min-width: 1024px) and (min-height: 980px) {
+/* A desktop window has room to spare on both sides, so height sets the size. */
+@media (min-width: 1024px) and (min-height: 700px) {
   .scene {
     --fit: 1.22;
+  }
+}
+@media (min-width: 1024px) and (min-height: 780px) {
+  .scene {
+    --fit: 1.38;
+  }
+}
+@media (min-width: 1024px) and (min-height: 860px) {
+  .scene {
+    --fit: 1.52;
+  }
+}
+@media (min-width: 1024px) and (min-height: 960px) {
+  .scene {
+    --fit: 1.68;
+  }
+}
+@media (min-width: 1024px) and (min-height: 1060px) {
+  .scene {
+    --fit: 1.84;
   }
 }
 @media (max-height: 640px) {
@@ -38,17 +66,27 @@
   }
 }
 
-.book {
+.half {
   position: absolute;
   display: block;
   width: var(--w);
   height: var(--h);
   cursor: pointer;
-  outline: none;
+  pointer-events: auto;
+  transform: var(--pose);
   transform-style: preserve-3d;
   -webkit-tap-highlight-color: transparent;
 }
+/* The whole cover is the link. */
+.link {
+  position: absolute;
+  inset: 0;
+  outline: none;
+}
 .book[data-opening] {
+  z-index: 3;
+}
+.book[data-opening] .half {
   will-change: transform;
 }
 /* Once we are inside the page, drop what is behind it. If the browser is a
@@ -139,6 +177,17 @@
   backface-visibility: hidden;
   filter: brightness(var(--b-front));
 }
+/* Sides that face away never need drawing. */
+.boardEdgeRight,
+.boardEdgeTop,
+.boardEdgeBottom,
+.spine,
+.pageTop,
+.pageBottom,
+.pageFore {
+  backface-visibility: hidden;
+}
+
 /* Hinge groove where the board bends at the spine. */
 .groove {
   position: absolute;
@@ -158,8 +207,8 @@
   inset: 0;
   background: radial-gradient(
     circle 190px at var(--hx, 30%) var(--hy, 10%),
-    rgb(255 236 208 / 0.24),
-    rgb(255 236 208 / 0.07) 45%,
+    rgb(255 236 208 / 0.3),
+    rgb(255 236 208 / 0.1) 45%,
     transparent 75%
   );
 }
@@ -235,7 +284,7 @@
   color: color-mix(in srgb, var(--foil-hi) 78%, transparent);
 }
 
-.book:focus-visible .front {
+.front:has(.link:focus-visible) {
   outline: 2px solid #fff;
   outline-offset: 5px;
 }
@@ -250,14 +299,16 @@
     var(--dye-hi);
 }
 
-/* Page block: inset from the boards on the three open sides. */
+/* Page block: inset from the boards on the three open sides, edges gilded.
+   --fp slides the bright band as the light or the book moves. */
 .pageTop,
 .pageBottom {
   position: absolute;
   left: 2px;
   right: 4px;
   height: calc(var(--t) - 6px);
-  background: repeating-linear-gradient(180deg, #f4ecdb 0 1px, #d8ccb2 1px 2px);
+  background: linear-gradient(180deg, rgb(60 34 4 / 0.34) 0 0.6px, transparent 0.6px 2px) 0 0 / 100% 2px,
+    linear-gradient(100deg, #7d5519, #c8973f 30%, #fff3c9 44%, #ffe9ad 50%, #cf9d45 62%, #7d5519) var(--fp, 40%) 0 / 300% 100%;
 }
 .pageTop {
   top: calc(3px - (var(--t) - 6px) / 2);
@@ -278,21 +329,22 @@
   transform: rotateY(90deg);
   background:
     linear-gradient(180deg, rgb(0 0 0 / 0.14), transparent 20%, transparent 80%, rgb(0 0 0 / 0.18)),
-    repeating-linear-gradient(90deg, #f4ecdb 0 1px, #d8ccb2 1px 2px);
+    linear-gradient(90deg, rgb(60 34 4 / 0.34) 0 0.6px, transparent 0.6px 2px) 0 0 / 2px 100%,
+    linear-gradient(170deg, #7d5519, #c8973f 30%, #fff3c9 44%, #ffe9ad 50%, #cf9d45 62%, #7d5519) 0 var(--fp, 40%) / 100% 300%;
   filter: brightness(var(--b-side));
 }
 
-/* The page you fly into: as black as the site behind it, so the cut is
-   invisible once it fills the screen. */
+/* The page you fly into: the same colour as the page it opens, so the cut
+   is invisible once it fills the screen. */
 .destination {
   position: absolute;
   inset: 3px 4px 3px 0;
   display: grid;
   place-items: center;
   transform: translateZ(calc(var(--t) / 2 - 3.5px));
-  background: #000;
+  background: var(--page, #000);
   box-shadow: inset 0 0 0 3px #efe6d2;
-  color: #fff;
+  color: var(--page-ink, #fff);
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -349,6 +401,58 @@
     transparent
   );
 }
+/* The newest post, on a paper label stuck to the cover. */
+.note {
+  position: absolute;
+  left: 20%;
+  right: 10%;
+  top: 31%;
+  padding: 7px 9px 8px;
+  border-radius: 2px;
+  background: linear-gradient(170deg, #cfc3a4, #b9ab88);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.5),
+    inset 0 0 0 1px rgb(120 90 40 / 0.2);
+  color: #1c150a;
+  outline: none;
+  animation: note-in 0.6s ease-out;
+  transition: transform 0.3s ease-out;
+}
+.note:hover {
+  transform: translateY(-1px) rotate(-0.8deg);
+}
+.note:focus-visible {
+  box-shadow: 0 0 0 2px #fff;
+}
+.note > span:first-child {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #4f3710;
+}
+.note > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+@keyframes note-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* Fine grain so the falloff never bands. */
 .grain {
   position: absolute;

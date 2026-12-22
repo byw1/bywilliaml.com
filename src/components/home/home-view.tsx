@@ -12,6 +12,8 @@ import {
   TwitterAppIcon,
   YoutubeAppIcon,
 } from "@/components/ui/social-app-icons"
+import { useLatestPost } from "@/lib/latest-post"
+import { INK, PAPER } from "@/lib/paper"
 import { cn } from "@/lib/utils"
 import type { HomeBook } from "./book"
 import { BookStack, type BookStackHandle } from "./book-stack"
@@ -41,11 +43,12 @@ const BOOKS: HomeBook[] = [
   {
     id: "blog",
     label: "Blog",
-    href: "https://bywilliaml.substack.com/archive",
+    href: "/subscribe",
     description: "thoughts and writing",
     icon: <PenLine className="size-5" />,
     dye: ["#123424", "#2a6446"],
     foil: GOLD,
+    page: [PAPER, INK],
   },
 ]
 
@@ -88,6 +91,8 @@ export function HomeView() {
   const [flying, setFlying] = useState(false)
   const [askTilt, setAskTilt] = useState(false)
   const stack = useRef<BookStackHandle>(null)
+  const post = useLatestPost()
+  const notes = post ? { blog: { heading: "Newest post", text: post.title, href: post.url } } : undefined
 
   const onForming = useCallback(() => setPlayed("forming"), [])
   const onDone = useCallback(() => {
@@ -97,7 +102,7 @@ export function HomeView() {
     setPlayed("done")
   }, [])
 
-  // Tilt moves the light on touch screens. Android just allows it; iOS wants a
+  // Tilt moves the light and leans the front book on touch screens. Android just allows it; iOS wants a
   // tap first, so there we offer a small button instead of a surprise prompt.
   useEffect(() => {
     if (!window.matchMedia("(pointer: coarse)").matches) return
@@ -144,7 +149,7 @@ export function HomeView() {
         />
       </div>
 
-      <BookStack ref={stack} books={BOOKS} intro={stage} onFlying={setFlying} />
+      <BookStack ref={stack} books={BOOKS} notes={notes} intro={stage} onFlying={setFlying} />
       {/* The books behind sink into the dark before they reach the bar and dock. */}
       <div className={cn("fixed inset-x-0 top-0 z-30 h-32 bg-gradient-to-b from-black via-black/70 to-transparent", chrome, "pointer-events-none")} />
       <div className={cn("fixed inset-x-0 bottom-0 z-30 h-52 bg-gradient-to-t from-black via-black/80 to-transparent", chrome, "pointer-events-none")} />
@@ -162,7 +167,7 @@ export function HomeView() {
             onClick={allowTilt}
             className="pointer-events-auto rounded-full border border-white/15 px-3 py-1.5 uppercase tracking-[0.2em] text-white/70"
           >
-            tilt light
+            turn on tilt
           </button>
         )}
       </div>

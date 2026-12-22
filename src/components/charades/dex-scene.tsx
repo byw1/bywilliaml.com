@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { ContactShadows, RoundedBox, Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
+import { SceneCanvas } from '@/components/three/scene-canvas'
 import { DECKS, INK, palette, textOn } from './data'
 
 /**
@@ -377,11 +378,9 @@ export default function DexScene({
   }, [])
 
   return (
-    <Canvas
-      eventSource={eventSource as RefObject<HTMLElement>}
-      eventPrefix="client"
+    <SceneCanvas
+      eventSource={eventSource}
       frameloop={active ? 'always' : 'never'}
-      dpr={[1, 2]}
       camera={{ position: [0, 0.35, 6.4], fov: 38 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       style={{ position: 'absolute', inset: 0 }}
@@ -396,6 +395,6 @@ export default function DexScene({
       <Sparkles count={70} scale={[9, 5, 4]} size={3.2} speed={0.35} color={palette.yellow} opacity={0.7} />
       <Sparkles count={40} scale={[9, 5, 4]} size={2.4} speed={0.25} color={palette.pink} opacity={0.6} />
       <ContactShadows position={[0, -1.5, 0]} opacity={0.55} scale={6} blur={2.6} far={3} color="#000000" />
-    </Canvas>
+    </SceneCanvas>
   )
 }

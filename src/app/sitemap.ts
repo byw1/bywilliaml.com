@@ -7,6 +7,7 @@ const PATHS = [
   '/about',
   '/projects',
   ...PROJECTS.map(({ slug }) => `/projects/${slug}`),
+  '/subscribe',
   '/setup',
   '/videogames',
   '/youtube-channels',

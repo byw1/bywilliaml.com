@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { ArrowUpRight } from 'lucide-react'
@@ -265,7 +266,7 @@ export function AnimatedFolder({
         className="absolute inset-0 z-40 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
       />
 
-      <a
+      <Link
         href={href}
         target={external ? '_blank' : undefined}
         rel={external ? 'noopener noreferrer' : undefined}
@@ -274,7 +275,7 @@ export function AnimatedFolder({
       >
         see all
         <ArrowUpRight size={13} aria-hidden="true" />
-      </a>
+      </Link>
     </div>
   )
 }

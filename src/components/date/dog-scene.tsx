@@ -1,8 +1,9 @@
 "use client"
 
 import * as THREE from "three"
+import { SceneCanvas } from "@/components/three/scene-canvas"
 import { useEffect, useMemo, useRef } from "react"
-import { Canvas, useFrame } from "@react-three/fiber"
+import { useFrame } from "@react-three/fiber"
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 
 export type DogMood = "idle" | "sad" | "happy" | "party"
@@ -647,8 +648,8 @@ export default function DogScene(props: DogSceneProps) {
 
   const { onReady } = props
   return (
-    <Canvas
-      dpr={[1, 1.75]}
+    <SceneCanvas
+      maxDpr={1.75}
       camera={{ position: [0, 0, 10], fov: 30, near: 0.1, far: 50 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onCreated={({ gl, scene }) => {
@@ -665,6 +666,6 @@ export default function DogScene(props: DogSceneProps) {
       <directionalLight position={[-5, 3, -4]} intensity={1.8} color="#ffb0c6" />
       <Dog mood={props.mood} sadness={props.sadness} layout={props.layout} boop={props.boop} />
       <Hearts burst={props.burst} boop={props.boop} mood={props.mood} layout={props.layout} />
-    </Canvas>
+    </SceneCanvas>
   )
 }

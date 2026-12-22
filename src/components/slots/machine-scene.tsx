@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { Environment, Lightformer, RoundedBox } from '@react-three/drei'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
+import { Panel, SceneCanvas, Studio } from '@/components/three/scene-canvas'
 import { canvasTexture, clamp01, damp, easeInOut, roundedRect } from '@/components/games/three-utils'
 import { playSound } from '@/lib/sound'
 import { STOPS } from '@/lib/slots/game'
@@ -523,11 +524,10 @@ export default function MachineScene({
   onPull: () => void
 }) {
   return (
-    <Canvas
+    <SceneCanvas
       aria-hidden
       frameloop="demand"
       shadows="percentage"
-      dpr={[1, 2]}
       camera={{ position: [1, 3, 12], fov: 30 }}
       gl={{ antialias: true, alpha: true }}
       style={{ position: 'absolute', inset: 0, touchAction: 'none' }}
@@ -546,13 +546,13 @@ export default function MachineScene({
         shadow-normalBias={0.02}
       />
       <pointLight position={[0, 4.4, 1.6]} intensity={5} color="#ffbf5c" />
-      <Environment resolution={128} frames={1} environmentIntensity={0.8}>
+      <Studio intensity={0.8}>
         {/* Behind the camera, so the brass facing us has something to reflect. */}
-        <Lightformer intensity={0.7} position={[0, 0.5, 9]} scale={[9, 3, 1]} color="#ffe6c4" />
-        <Lightformer intensity={3} position={[0, 6, 3]} scale={[7, 1.5, 1]} />
-        <Lightformer intensity={2.2} position={[-6, 2, 3]} scale={[1.2, 7, 1]} color="#ffd9b0" />
-        <Lightformer intensity={1.6} position={[6, 2, 3]} scale={[1.2, 7, 1]} color="#b9ccff" />
-      </Environment>
+        <Panel intensity={0.7} position={[0, 0.5, 9]} scale={[9, 3, 1]} color="#ffe6c4" />
+        <Panel intensity={3} position={[0, 6, 3]} scale={[7, 1.5, 1]} />
+        <Panel intensity={2.2} position={[-6, 2, 3]} scale={[1.2, 7, 1]} color="#ffd9b0" />
+        <Panel intensity={1.6} position={[6, 2, 3]} scale={[1.2, 7, 1]} color="#b9ccff" />
+      </Studio>
       <Cabinet />
       {stops.map((stop, reel) => (
         <Drum key={reel} reel={reel} stop={stop} spinId={spinId} reduced={reduced} />
@@ -564,6 +564,6 @@ export default function MachineScene({
         <circleGeometry args={[14, 48]} />
         <meshStandardMaterial color="#0d0b0d" roughness={0.75} envMapIntensity={0} />
       </mesh>
-    </Canvas>
+    </SceneCanvas>
   )
 }

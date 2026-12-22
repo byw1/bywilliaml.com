@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { playSound } from "@/lib/sound"
 import type { IntroStage } from "@/components/ui/signature-intro"
 import { cn } from "@/lib/utils"
-import { Book, LEAVES, type HomeBook } from "./book"
+import { Book, LEAVES, type BookNote, type HomeBook } from "./book"
 import styles from "./books.module.css"
 
 /** Vertical distance between neighbouring books, in px. Wide enough that the
@@ -27,8 +27,6 @@ const LIGHT_Z = 420
 
 const OPEN_MS = 1300
 const CLOSE_MS = 1050
-/** Safari only lets a tap open a new tab for about a second. */
-const OPEN_EXTERNAL_MS = 900
 
 /** Which book the visitor left through, so coming back can close it. */
 const LEFT_THROUGH = "home:left-through"
@@ -53,19 +51,17 @@ const damp = (a: number, b: number, rate: number, dt: number) => mix(a, b, 1 - M
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 interface BookParts {
-  el: HTMLAnchorElement
+  el: HTMLElement
   cover: HTMLElement
-  front: HTMLElement
   shadow: HTMLElement
   leaves: HTMLElement[]
 }
 
-function partsOf(el: HTMLAnchorElement): BookParts {
+function partsOf(el: HTMLElement): BookParts {
   const one = (name: string) => el.querySelector<HTMLElement>(`[data-part=${name}]`)!
   return {
     el,
     cover: one("cover"),
-    front: one("front"),
     shadow: one("shadow"),
     leaves: Array.from(el.querySelectorAll<HTMLElement>("[data-part=leaf]")),
   }
@@ -87,6 +83,8 @@ export interface BookStackHandle {
 
 interface BookStackProps {
   books: HomeBook[]
+  /** Labels stuck on covers, by book id. */
+  notes?: Partial<Record<string, BookNote>>
   /** Where the intro is: the books fade in under the landing ink. */
   intro: IntroStage
   onFlying: (flying: boolean) => void
@@ -100,7 +98,7 @@ interface BookStackProps {
  * book into transforms and custom properties, then goes to sleep as soon as
  * nothing is moving.
  */
-export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
+export function BookStack({ books, notes, intro, onFlying, ref }: BookStackProps) {
   const n = books.length
   const router = useRouter()
   const [active, setActive] = useState(0)
@@ -108,7 +106,7 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
   const scene = useRef<HTMLDivElement>(null)
   const glow = useRef<HTMLDivElement>(null)
   const veil = useRef<HTMLDivElement>(null)
-  const links = useRef<(HTMLAnchorElement | null)[]>([])
+  const covers = useRef<(HTMLDivElement | null)[]>([])
   const parts = useRef<BookParts[]>([])
 
   const sim = useRef({
@@ -121,6 +119,11 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
     ly: -0.55,
     toLx: -0.45,
     toLy: -0.55,
+    // How far the phone is tipped, -1..1. The front book leans with it.
+    tx: 0,
+    ty: 0,
+    toTx: 0,
+    toTy: 0,
     hovered: -1,
     lift: books.map(() => 0),
     flight: null as Flight | null,
@@ -165,10 +168,16 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
         // Eased, so a book glides out of the front spot instead of jerking.
         const back = Math.sin((Math.min(dist, 1) * Math.PI) / 2) ** 2
         const z = -back * DEPTH + lift * 26 - away * 260 + flyZ
-        const rx = (-d * 10 + s.ly * 5) * (1 - turn)
-        const ry = mix(-22 + s.lx * 8 - lift * 9, 0, turn)
+        // Tipping the phone leans the front book; the ones behind keep still.
+        const lean = 1 - back
+        const rx = (-d * 10 + s.ly * 5 + s.ty * 10 * lean) * (1 - turn)
+        const ry = mix(-22 + s.lx * 8 - lift * 9 - s.tx * 18 * lean, 0, turn)
+        const rz = s.tx * 3.5 * lean * (1 - turn)
 
-        b.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`
+        b.el.style.setProperty(
+          "--pose",
+          `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateZ(${rz.toFixed(3)}deg) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`,
+        )
 
         // Books fall into darkness as they leave the middle, and are fully dark
         // by the time the loop carries them from one end to the other.
@@ -187,10 +196,10 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
           ((ambient + gain * Math.max(0, (nx * vx + ny * vy + nz * LIGHT_Z) / len)) * fade).toFixed(3)
         const css = b.el.style
         css.setProperty("--fade", fade.toFixed(3))
-        css.setProperty("--b-front", lit(Math.sin(e), -Math.cos(e) * Math.sin(a), Math.cos(e) * Math.cos(a), 0.42, 0.85))
-        css.setProperty("--b-side", lit(Math.cos(e), Math.sin(e) * Math.sin(a), -Math.sin(e) * Math.cos(a), 0.4, 0.7))
-        css.setProperty("--b-top", lit(0, -Math.cos(a), -Math.sin(a), 0.36, 0.7))
-        css.setProperty("--b-bottom", lit(0, Math.cos(a), Math.sin(a), 0.36, 0.7))
+        css.setProperty("--b-front", lit(Math.sin(e), -Math.cos(e) * Math.sin(a), Math.cos(e) * Math.cos(a), 0.6, 0.82))
+        css.setProperty("--b-side", lit(Math.cos(e), Math.sin(e) * Math.sin(a), -Math.sin(e) * Math.cos(a), 0.55, 0.75))
+        css.setProperty("--b-top", lit(0, -Math.cos(a), -Math.sin(a), 0.5, 0.75))
+        css.setProperty("--b-bottom", lit(0, Math.cos(a), Math.sin(a), 0.5, 0.75))
 
         // Where the light's reflection sits on this cover, and how far the foil
         // has turned under it.
@@ -221,8 +230,8 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
           // Paper trails behind the hand that turns it.
           const curl = Math.sin(flip * Math.PI) * 42 + wave * 7 + air * 5
           // Under the cover while closed, on top of its endpaper once turned.
-          const depth = mix(BOOK.t / 2 - 3 - k * 0.06, BOOK.t / 2 + 4 + k * 0.06, flip)
-          leaf.style.transform = `translateZ(${depth.toFixed(2)}px) rotateY(${(-deg).toFixed(2)}deg)`
+          const sheet = mix(BOOK.t / 2 - 3 - k * 0.06, BOOK.t / 2 + 4 + k * 0.06, flip)
+          leaf.style.transform = `translateZ(${sheet.toFixed(2)}px) rotateY(${(-deg).toFixed(2)}deg)`
           ;(leaf.children[1] as HTMLElement).style.transform = `rotateY(${curl.toFixed(2)}deg)`
           leaf.style.setProperty("--b-leaf", ((0.62 + 0.38 * Math.abs(Math.cos((deg * Math.PI) / 180))) * fade).toFixed(3))
         })
@@ -260,6 +269,7 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
         s.vel = s.flutter = 0
         s.lx = s.toLx
         s.ly = s.toLy
+        s.tx = s.ty = s.toTx = s.toTy = 0
         s.lift.fill(0)
       } else {
         // Two half steps keep the spring stable on slow frames.
@@ -271,6 +281,8 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
         s.flutter = damp(s.flutter, gust, gust > s.flutter ? 16 : 3.6, dt)
         s.lx = damp(s.lx, s.toLx, 5, dt)
         s.ly = damp(s.ly, s.toLy, 5, dt)
+        s.tx = damp(s.tx, s.toTx, 7, dt)
+        s.ty = damp(s.ty, s.toTy, 7, dt)
         s.lift.forEach((v, i) => (s.lift[i] = damp(v, i === s.hovered && !s.flight ? 1 : 0, 9, dt)))
       }
 
@@ -303,12 +315,12 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
       }
 
       const moving =
-        // `done` may just have started another flight, such as the way back.
-        (s.flight && (s.flight !== f || !landed)) ||
+        (s.flight && !landed) ||
         Math.abs(s.vel) > 0.002 ||
         Math.abs(s.target - s.pos) > 0.0005 ||
         s.flutter > 0.004 ||
         Math.abs(s.toLx - s.lx) + Math.abs(s.toLy - s.ly) > 0.002 ||
+        Math.abs(s.toTx - s.tx) + Math.abs(s.toTy - s.ty) > 0.002 ||
         s.lift.some((v, i) => Math.abs(v - (i === s.hovered && !s.flight ? 1 : 0)) > 0.004)
       s.raf = moving ? requestAnimationFrame((t) => frame.current(t)) : 0
     }
@@ -318,17 +330,18 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
     (index: number, dir: 1 | -1, ms: number, done?: () => void) => {
       sim.current.flight = { index, dir, ms, t0: null, done }
       parts.current[index]?.el.setAttribute("data-opening", "")
+      if (veil.current) veil.current.style.background = books[index].page?.[0] ?? ""
       onFlying(true)
       wake()
     },
-    [onFlying, wake],
+    [books, onFlying, wake],
   )
 
   // Pose the books before the first paint; if the visitor is on their way back
   // from a page, start inside that page's book and close it behind them.
   useLayoutEffect(() => {
     const s = sim.current
-    parts.current = links.current.filter((el) => el !== null).map(partsOf)
+    parts.current = covers.current.filter((el) => el !== null).map(partsOf)
     measure()
     let back = -1
     try {
@@ -340,6 +353,7 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
       s.target = s.pos = back
       s.flight = { index: back, dir: -1, ms: CLOSE_MS, t0: null }
       parts.current[back].el.setAttribute("data-opening", "")
+      if (veil.current) veil.current.style.background = books[back].page?.[0] ?? ""
       onFlying(true)
     }
     render(0, s.flight?.dir === -1 ? 1 : 0)
@@ -411,7 +425,7 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
       moveTo(next)
       // Keep keyboard focus on the book that is now in front.
       if (scene.current?.contains(document.activeElement)) {
-        links.current[((next % n) + n) % n]?.focus({ preventScroll: true })
+        covers.current[((next % n) + n) % n]?.querySelector("a")?.focus({ preventScroll: true })
       }
     }
     window.addEventListener("keydown", onKey)
@@ -455,11 +469,14 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
       rest ??= { beta: e.beta, gamma: e.gamma }
       rest.beta = mix(rest.beta, e.beta, 0.004)
       rest.gamma = mix(rest.gamma, e.gamma, 0.004)
-      const x = (e.gamma - rest.gamma) / 22
-      const y = (e.beta - rest.beta) / 22 - 0.35
+      const x = clamp((e.gamma - rest.gamma) / 22, -1, 1)
+      const y = clamp((e.beta - rest.beta) / 22, -1, 1)
       const s = sim.current
       // Ignore sensor noise, or a phone on a table would never let us sleep.
-      if (Math.abs(x - s.toLx) + Math.abs(y - s.toLy) > 0.03) light(x, y)
+      if (Math.abs(x - s.toTx) + Math.abs(y - s.toTy) < 0.03 || reducedMotion()) return
+      s.toTx = x
+      s.toTy = y
+      light(x, y - 0.35)
     }
     window.addEventListener("deviceorientation", onTilt)
     stopTilt.current = () => window.removeEventListener("deviceorientation", onTilt)
@@ -505,7 +522,7 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
     if (g?.moved) moveTo(Math.round(sim.current.target + g.v * 150))
   }
 
-  const openBook = (index: number, e: React.MouseEvent<HTMLAnchorElement>) => {
+  const openBook = (index: number, e: React.MouseEvent) => {
     const s = sim.current
     if (dragged.current || s.flight) {
       e.preventDefault()
@@ -519,40 +536,28 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
       bringToFront(index)
       return
     }
+    // The label on the cover is an ordinary link.
+    if ((e.target as Element).closest("[data-note]")) return
 
+    e.preventDefault()
     const { id, href } = books[index]
-    const external = href.startsWith("http")
     if (reducedMotion()) {
-      if (external) return
-      e.preventDefault()
       router.push(href)
       return
     }
-
-    e.preventDefault()
     s.target = Math.round(s.target)
     playSound("whoosh")
-    if (external) {
-      fly(index, 1, OPEN_EXTERNAL_MS, () => {
-        const tab = window.open(href, "_blank")
-        if (tab) tab.opener = null
-        else window.location.assign(href)
-        // Runs when they come back, because frames pause in a hidden tab.
-        fly(index, -1, CLOSE_MS)
-      })
-    } else {
-      fly(index, 1, OPEN_MS, () => {
-        try {
-          sessionStorage.setItem(LEFT_THROUGH, id)
-        } catch {}
-        router.push(href)
-      })
-    }
+    fly(index, 1, OPEN_MS, () => {
+      try {
+        sessionStorage.setItem(LEFT_THROUGH, id)
+      } catch {}
+      router.push(href)
+    })
   }
 
   // Have the pages ready before a book finishes opening.
   useEffect(() => {
-    for (const b of books) if (!b.href.startsWith("http")) router.prefetch(b.href)
+    for (const b of books) router.prefetch(b.href)
   }, [books, router])
 
   // If the browser restores this page mid-flight, close the book.
@@ -567,8 +572,8 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
 
   const hover = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse") return
-    const link = (e.target as Element).closest("a")
-    const index = link ? links.current.indexOf(link) : -1
+    const cover = (e.target as Element).closest<HTMLDivElement>("[data-book]")
+    const index = cover ? covers.current.indexOf(cover) : -1
     if (index === sim.current.hovered) return
     sim.current.hovered = index
     wake()
@@ -609,12 +614,13 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
             <Book
               key={book.id}
               ref={(el) => {
-                links.current[index] = el
+                covers.current[index] = el
               }}
               book={book}
+              note={notes?.[book.id]}
               onClick={(e) => openBook(index, e)}
               onFocus={(e) => {
-                if (e.currentTarget.matches(":focus-visible")) bringToFront(index)
+                if (e.target.matches(":focus-visible")) bringToFront(index)
               }}
             />
           ))}

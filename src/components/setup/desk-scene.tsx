@@ -1,8 +1,9 @@
 "use client"
 
 import * as THREE from "three"
+import { SceneCanvas } from "@/components/three/scene-canvas"
 import { useEffect, useRef, useState, type RefObject } from "react"
-import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { useFrame, useThree } from "@react-three/fiber"
 import { Html, OrbitControls } from "@react-three/drei"
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib"
 import { GEAR, type GearId } from "@/app/setup/gear"
@@ -146,10 +147,10 @@ export default function DeskScene({
   const wake = () => life.current?.wake()
 
   return (
-    <Canvas
+    <SceneCanvas
       frameloop="demand"
       shadows="percentage"
-      dpr={[1, 1.75]}
+      maxDpr={1.75}
       camera={{ position: start, fov: FOV, near: 0.05, far: 40 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onPointerMissed={() => onSelect(null)}
@@ -175,6 +176,6 @@ export default function DeskScene({
       />
       <CameraRig active={active} still={still} keysRef={keysRef} />
       <Landing onReady={onReady} />
-    </Canvas>
+    </SceneCanvas>
   )
 }

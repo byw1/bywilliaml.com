@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown } from 'lucide-react'
 import { GithubMark } from '@/components/charades/github-mark'
+import { PreloadScene } from '@/components/three/preload'
 import { ShadeSticker } from './shade-sticker'
 import { AppStoreButton } from './app-store-button'
 import { GITHUB_URL } from './data'
@@ -240,32 +241,23 @@ function LiveShade() {
 export function Hero() {
   return (
     <section className="relative flex min-h-[100svh] flex-col overflow-hidden pt-24">
+      <PreloadScene name="imposter" />
       <div aria-hidden className="im-hero-glow pointer-events-none absolute inset-0" />
       <div aria-hidden className="im-bars pointer-events-none absolute inset-0" />
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center px-4 text-center sm:px-6">
-        <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="im-chip">
+        <p className="hero-in im-chip">
           <span className="size-2 rounded-full bg-[var(--im-lime)] shadow-[0_0_12px_var(--im-lime)]" />
           Free · offline · no ads · no accounts
-        </motion.p>
+        </p>
 
         <h1 className="im-display mt-6 text-[clamp(2.7rem,8.5vw,7rem)] leading-[0.9] tracking-[-0.04em]">
-          <motion.span
-            className="block"
-            initial={{ opacity: 0, y: 40, rotate: -3 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
-            transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 0.1 }}
-          >
+          <span className="hero-pop block" style={{ ['--tilt' as string]: '-3deg', animationDelay: '0.1s' }}>
             One of you <span className="im-censor">is lying.</span>
-          </motion.span>
-          <motion.span
-            className="relative mt-3 inline-block sm:mt-4"
-            initial={{ opacity: 0, y: 40, rotate: 3 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
-            transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 0.22 }}
-          >
+          </span>
+          <span className="hero-pop relative mt-3 inline-block sm:mt-4" style={{ ['--tilt' as string]: '3deg', animationDelay: '0.22s' }}>
             <span className="im-sticker-text">Find them.</span>
-          </motion.span>
+          </span>
         </h1>
 
         <div className="relative my-2 h-[min(46vh,400px)] w-screen">
@@ -280,28 +272,18 @@ export function Hero() {
           </div>
         </div>
 
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.45 }}
-          className="relative z-10 max-w-xl text-balance text-base text-white/70 sm:text-lg"
-        >
+        <p className="hero-in relative z-10 max-w-xl text-balance text-base text-white/70 sm:text-lg" style={{ animationDelay: '0.45s' }}>
           Everyone gets the secret word, except the imposter. Pass one phone round the table, give one-word
           clues, argue, and vote. For 3 to 12 players, and 600 words free from the start.
-        </motion.p>
+        </p>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.55 }}
-          className="relative z-10 mt-7 flex flex-wrap items-center justify-center gap-3"
-        >
+        <div className="hero-in relative z-10 mt-7 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: '0.55s' }}>
           <AppStoreButton />
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="im-btn im-btn-glass">
             <GithubMark />
             Source on GitHub
           </a>
-        </motion.div>
+        </div>
 
         <p className="relative z-10 mt-4 text-xs text-white/40">Tip: try to catch Shade.</p>
 

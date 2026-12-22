@@ -39,6 +39,25 @@ function RoomPicture({ phase }: { phase: Phase }) {
   )
 }
 
+/**
+ * What the 3D room opens on, until it has drawn itself. The camera sees the
+ * same height at every width, so the middle of one picture fits them all. Take
+ * new pictures if the room, its light or the camera's start changes.
+ */
+function RoomStill({ phase, hidden }: { phase: Phase; hidden: boolean }) {
+  return (
+    <picture>
+      <source media="(min-width: 640px)" srcSet={`/setup/room-${phase}-wide.webp`} />
+      <img
+        src={`/setup/room-${phase}-tall.webp`}
+        alt=""
+        fetchPriority="high"
+        className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${hidden ? "opacity-0 delay-500" : ""}`}
+      />
+    </picture>
+  )
+}
+
 /** Shows LA's time, and steps through the other times of day when pressed. */
 function TimeOfDay({ preview, phase, onChange }: { preview: Phase | null; phase: Phase; onChange: (p: Phase | null) => void }) {
   const minute = useMinute()
@@ -74,6 +93,8 @@ export function SetupView() {
   const still = useReducedMotion()
   const webgl = useWebGL()
   const { look, phase } = useLaLook(preview)
+  // The page is static, so which picture to show is only known in the browser.
+  const inBrowser = useMinute() !== null
 
   // Picking something in the room scrolls its card into view, but only on wide
   // screens where the list sits beside the room rather than under it.
@@ -124,7 +145,8 @@ export function SetupView() {
         >
           {webgl ? (
             <RoomBoundary fallback={<RoomPicture phase={phase} />}>
-              <div className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}>
+              {inBrowser && <RoomStill phase={phase} hidden={ready} />}
+              <div className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}>
                 <DeskScene active={active} onSelect={pick} look={look} still={still} visible={visible} keysRef={keysRef} onReady={onReady} />
               </div>
             </RoomBoundary>
@@ -132,11 +154,6 @@ export function SetupView() {
             <RoomPicture phase={phase} />
           )}
         </div>
-        {webgl && !ready && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <div className="size-8 animate-spin rounded-full border-2 border-white/10 border-t-white/60 motion-reduce:animate-none" />
-          </div>
-        )}
         <TimeOfDay preview={preview} phase={phase} onChange={setPreview} />
         <div className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-2 rounded-full border border-white/10 bg-black/50 px-3 py-1.5 text-[11px] text-white/70 backdrop-blur-md">
           <Hand className="size-3.5" aria-hidden />

@@ -68,6 +68,8 @@ interface SceneCanvasProps
   /** Listens for the pointer here instead of on the canvas, which then lets it through. */
   eventSource?: RefObject<HTMLElement | null>
   onCreated?: (state: RootState) => void
+  /** The scene has been drawn, so whatever stood in for it can go. */
+  onReady?: () => void
   style?: CSSProperties
   /** The sharpest the picture gets. Slow devices settle for less. */
   maxDpr?: number
@@ -84,6 +86,7 @@ export function SceneCanvas({
   onPointerMissed,
   eventSource,
   onCreated,
+  onReady,
   style,
   children,
   ...div
@@ -93,6 +96,7 @@ export function SceneCanvas({
   const root = useRef<Root | null>(null)
   const [size, setSize] = useState<{ width: number; height: number; top: number; left: number } | null>(null)
   const [sharpest, setSharpest] = useState(maxDpr)
+  const [warm, setWarm] = useState(false)
   // Thrown while rendering, so the page's own error boundary can show the flat version.
   const [error, setError] = useState<unknown>(null)
   if (error) throw error
@@ -121,12 +125,14 @@ export function SceneCanvas({
         dpr: [1, sharpest],
         events,
         flat,
-        frameloop,
+        frameloop: warm ? frameloop : 'never',
         gl,
         shadows,
         size,
         onPointerMissed,
         onCreated: (state) => {
+          // Asking a shader for its errors makes the browser stop and wait for it.
+          state.gl.debug.checkShaderErrors = process.env.NODE_ENV !== 'production'
           state.events.connect?.(eventSource?.current ?? host.current!)
           if (eventSource) {
             state.setEvents({
@@ -146,6 +152,8 @@ export function SceneCanvas({
               <Suspense fallback={null}>
                 <SteadyFrames onSlow={setSharpest} />
                 {children}
+                <WarmUp onWarm={setWarm} />
+                {onReady && <FirstFrame onReady={onReady} />}
               </Suspense>,
             )
           }
@@ -181,6 +189,37 @@ export function SceneCanvas({
       <canvas ref={canvas} style={{ display: 'block' }} />
     </div>
   )
+}
+
+/** Give up waiting for the shaders after this, and let the first frame wait instead. */
+const WARM_MS = 2500
+
+/**
+ * Builds the scene's shaders in the background before the first frame.
+ * Otherwise that frame builds them, and the whole page is stuck until it's done.
+ */
+function WarmUp({ onWarm }: { onWarm: (warm: boolean) => void }) {
+  const get = useThree((s) => s.get)
+  useEffect(() => {
+    const { gl, scene, camera } = get()
+    const done = () => onWarm(true)
+    const timer = window.setTimeout(done, WARM_MS)
+    gl.compileAsync(scene, camera).then(done, done)
+    return () => window.clearTimeout(timer)
+  }, [get, onWarm])
+  return null
+}
+
+function FirstFrame({ onReady }: { onReady: () => void }) {
+  const frames = useRef(0)
+  const invalidate = useThree((s) => s.invalidate)
+  useFrame(() => {
+    if (frames.current > 1) return
+    // This runs just before a frame is drawn, so the second time means one is up.
+    if (++frames.current === 2) onReady()
+    else invalidate()
+  })
+  return null
 }
 
 /** Frames in a row that decide whether this device is keeping up. */

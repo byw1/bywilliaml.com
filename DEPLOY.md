@@ -28,6 +28,9 @@ With the repo connected under the Worker's **Settings → Builds**, every push t
 
 - Build command: `npm run build:cloudflare`
 - Deploy command: `npm run deploy`
+- Preview command: `npx wrangler preview`
+
+Pushes to any other branch build a preview with its own `workers.dev` address and leave the live site alone. Previews share the live database.
 
 By hand, after `npx wrangler login`: `npm run build:cloudflare && npm run deploy`. To undo a bad deploy, `npx wrangler rollback`.
 
@@ -41,7 +44,7 @@ Add a numbered `.sql` file to `db/migrations/`, then run `npm run migrate` **bef
 
 ## Gotchas
 
-- **Keep the Worker small.** Cloudflare's free plan caps a Worker at 3 MB compressed, and this one is about 2.7 MB. `npx wrangler deploy --dry-run` prints the size.
+- **Keep the Worker small.** This one is about 2.7 MB compressed. The limit is 10 MB on the paid plan the account uses, and 3 MB on the free one. `npx wrangler deploy --dry-run` prints the size.
 - **The build-time clock is real**: anything rendered from `new Date()` at build time shows whenever the last build ran, not the current time.
 - **There is no writable disk or long-lived process.** Read files at build time, and keep state in D1. The `/date` rate limit is in memory, so it is approximate.
 - **OAuth redirect URIs are built from `APP_URL`** and must match the Google Cloud and Zoho console entries exactly. A trailing slash or a `www.` mismatch fails the callback with an opaque error.

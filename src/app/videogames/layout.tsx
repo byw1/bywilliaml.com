@@ -1,9 +1,6 @@
-import type { Metadata } from 'next'
+import { pageMeta } from '@/lib/page-meta'
 
-export const metadata: Metadata = {
-  title: 'Videogames — William Lee',
-  description: "What I play when I'm not building.",
-}
+export const metadata = pageMeta('Videogames', "What I play when I'm not building.", '/videogames')
 
 export default function VideogamesLayout({
   children,

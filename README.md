@@ -46,7 +46,9 @@ All content is plain TypeScript data at the top of each page — there's no CMS 
 | Edit this | To change |
 | --- | --- |
 | `src/app/page.tsx` | The three link cards, social URLs, profile name/status |
-| `src/app/layout.tsx` | Site title and description |
+| `src/app/layout.tsx` | Site title, description and fonts (`next/font`, served from this domain) |
+| `src/app/**/opengraph-image.tsx`, `src/app/apple-icon.tsx` | Link previews and the iPhone home screen icon, drawn at build time |
+| `src/app/sitemap.ts` | Pages listed for search engines; add new public pages here |
 | `src/app/about/page.tsx` | Bio, infographic cards, books, folders |
 | `src/app/projects/page.tsx` | The projects list behind the homepage card |
 | `src/components/charades/data.ts` | Charades links (GitHub, App Store once live), deck names and sample cards |
@@ -56,10 +58,10 @@ All content is plain TypeScript data at the top of each page — there's no CMS 
 | `public/charades/charades-deck-maker.zip` | The Claude skill, zipped from `skill/charades-deck-maker` in byw1/Deckhead |
 | `src/app/youtube-channels/page.tsx` | The channel list (avatars live in `public/youtube/`) |
 | `src/app/videogames/page.tsx` | The games list |
-| `src/app/globals.css` | Fonts and the black/white palette |
+| `src/app/globals.css` | The black/white palette and shared animations |
 | `/admin` (not a file) | Booking links, hours, and which calendars block time |
 | `next.config.ts` | Redirects and the image-host allowlist (`remotePatterns`) — add your own image domains here |
-| `src/app/favicon.ico` | Still the default Next.js icon; replace it with yours |
+| `src/app/favicon.ico` | The browser tab icon |
 
 Reusable pieces live in `src/components/ui/` — `perspective-book`, `mac-os-dock`, `tilt-card`, `project-card`, `animated-folder` — each self-contained with typed props.
 

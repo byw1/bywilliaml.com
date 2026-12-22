@@ -238,7 +238,9 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
     s.raf = requestAnimationFrame((t) => frame.current(t))
   }, [])
 
-  useEffect(() => {
+  // A layout effect, so the loop exists before the first frame is asked for.
+  // Were that frame to run the empty placeholder, the stack would never wake.
+  useLayoutEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)")
     frame.current = (now) => {
       const s = sim.current
@@ -293,7 +295,8 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
       }
 
       const moving =
-        (s.flight && !landed) ||
+        // `done` may just have started another flight, such as the way back.
+        (s.flight && (s.flight !== f || !landed)) ||
         Math.abs(s.vel) > 0.002 ||
         Math.abs(s.target - s.pos) > 0.0005 ||
         s.flutter > 0.004 ||

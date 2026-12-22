@@ -11,7 +11,6 @@
   },
   // Resizes pictures for next/image.
   "images": { "binding": "IMAGES" },
-  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "bywilliaml-com" }],
   "d1_databases": [
     {
       "binding": "DB",
@@ -25,5 +24,10 @@
     "APP_URL": "https://bywilliaml.com",
     "ADMIN_EMAILS": "william@bywilliaml.com"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Branch previews. No database, so a preview can't touch real bookings.
+  "previews": {
+    "vars": { "APP_URL": "https://bywilliaml.com" },
+    "images": { "binding": "IMAGES" }
+  }
 }

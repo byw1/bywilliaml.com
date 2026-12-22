@@ -30,7 +30,7 @@ With the repo connected under the Worker's **Settings → Builds**, every push t
 - Deploy command: `npm run deploy`
 - Preview command: `npx wrangler preview`
 
-Pushes to any other branch build a preview with its own `workers.dev` address and leave the live site alone. Previews share the live database.
+Pushes to any other branch build a preview with its own `workers.dev` address and leave the live site alone. Previews have no database or secrets, so `/meet`, `/admin` and sending a `/date` answer only work locally and on the live site.
 
 By hand, after `npx wrangler login`: `npm run build:cloudflare && npm run deploy`. To undo a bad deploy, `npx wrangler rollback`.
 

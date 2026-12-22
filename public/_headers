@@ -11,3 +11,5 @@
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 /*.svg
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/*.mp4
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000

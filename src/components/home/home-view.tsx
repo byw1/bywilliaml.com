@@ -135,17 +135,19 @@ export function HomeView() {
 
       <SignatureIntro stage={stage} onForming={onForming} onDone={onDone} />
 
-      <div className={cn("fixed left-1/2 top-5 z-50 w-[calc(100%-1.5rem)] max-w-[440px] -translate-x-1/2", chrome)}>
+      <div className={cn("fixed left-1/2 top-5 z-50 w-[280px] -translate-x-1/2", chrome)}>
         <IdentityBar
           name="William Lee"
           handle="@bywilliaml"
-          status="code maxxing"
           email="william@bywilliaml.com"
           avatarSrc="/avatar.jpg"
         />
       </div>
 
       <BookStack ref={stack} books={BOOKS} intro={stage} onFlying={setFlying} />
+      {/* The books behind sink into the dark before they reach the bar and dock. */}
+      <div className={cn("fixed inset-x-0 top-0 z-30 h-32 bg-gradient-to-b from-black via-black/70 to-transparent", chrome, "pointer-events-none")} />
+      <div className={cn("fixed inset-x-0 bottom-0 z-30 h-52 bg-gradient-to-t from-black via-black/80 to-transparent", chrome, "pointer-events-none")} />
 
       <div
         className={cn(

@@ -8,12 +8,17 @@ import { cn } from "@/lib/utils"
 import { Book, LEAVES, type HomeBook } from "./book"
 import styles from "./books.module.css"
 
-/** Vertical distance between neighbouring books, in px. */
-const SPACING = 196
-/** How far one wheel "notch" (100px of deltaY) moves the stack, in books. */
-const WHEEL_GAIN = 1 / 320
-/** Idle time after the last wheel event before the stack snaps to a book. */
-const SNAP_DELAY = 140
+/** Vertical distance between neighbouring books, in px. Wide enough that the
+    books behind never touch the front one, even halfway through a move. */
+const SPACING = 322
+/** How far behind the front book its neighbours sit, in px. */
+const DEPTH = 300
+/** Wheel travel that counts as one push, in px. */
+const WHEEL_STEP = 24
+/** A pause this long, in ms, means the next wheel event is a new push. */
+const WHEEL_REST = 160
+/** The soonest a continued push can turn another book, in ms. */
+const WHEEL_REPEAT = 420
 /** Matches `perspective` on .scene and --w/--h/--t in books.module.css. */
 const PERSPECTIVE = 1100
 const BOOK = { w: 196, h: 240, t: 36 }
@@ -157,16 +162,17 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
         // An open book is twice as wide, so it slides over while it opens.
         const x = turn * (1 - fly) * 52
         const y = d * SPACING * (1 + away * 0.7) - lift * 6
-        const z = -dist * 170 + lift * 26 - away * 260 + flyZ
-        const rx = (-d * 22 + s.ly * 5) * (1 - turn)
+        // Eased, so a book glides out of the front spot instead of jerking.
+        const back = Math.sin((Math.min(dist, 1) * Math.PI) / 2) ** 2
+        const z = -back * DEPTH + lift * 26 - away * 260 + flyZ
+        const rx = (-d * 10 + s.ly * 5) * (1 - turn)
         const ry = mix(-22 + s.lx * 8 - lift * 9, 0, turn)
-        const roll = s.vel * -0.5 * (1 - turn)
 
-        b.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg) rotateZ(${roll.toFixed(3)}deg)`
+        b.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`
 
         // Books fall into darkness as they leave the middle, and are fully dark
         // by the time the loop carries them from one end to the other.
-        const fade = clamp(1.4 - dist * 0.93) * (1 - away)
+        const fade = (dist < 1 ? 1 - back * 0.5 : clamp(0.5 - (dist - 1) * 1.1)) * (1 - away)
         // Not `visibility`: that would drop the book from the tab order.
         b.el.style.opacity = fade < 0.01 ? "0" : ""
         b.el.toggleAttribute("data-inside", fly > 0.12)
@@ -197,15 +203,17 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
         b.shadow.style.transform = `translate3d(${(-vx * 0.07).toFixed(1)}px, ${(-vy * 0.07 + 10).toFixed(1)}px, -40px)`
         b.shadow.style.opacity = (0.75 * (1 - fly)).toFixed(3)
 
-        // Spinning the stack lets air under the cover and the loose leaves.
-        const air = s.flutter * (1 - turn) + lift * 0.16
-        const coverDeg = mix(air * 26, 176, open)
+        // Turning the stack lifts the cover and loose leaves of the front book
+        // only; the ones behind stay shut.
+        const gust = s.flutter * (1 - back) ** 2
+        const air = gust * (1 - turn) + lift * 0.16
+        const coverDeg = mix(air * 15, 176, open)
         b.cover.style.transform = `translateZ(${BOOK.t / 2}px) rotateY(${(-coverDeg).toFixed(2)}deg)`
 
         b.leaves.forEach((leaf, k) => {
           const flip = mine ? easeInOut(part(p, 0.12 + k * 0.035, 0.42)) : 0
-          const wave = Math.sin(now / 42 - k * 0.85) * s.flutter
-          const closed = (air * 26 * (LEAVES - k)) / (LEAVES + 1) + wave * 2.6
+          const wave = Math.sin(now / 42 - k * 0.85) * gust
+          const closed = (air * 15 * (LEAVES - k)) / (LEAVES + 1) + wave * 2.6
           const deg = mix(Math.max(0, closed), 173 - k * 1.7, flip)
           const showing = fade >= 0.01 && deg > 0.25
           leaf.style.visibility = showing ? "visible" : "hidden"
@@ -256,7 +264,7 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
       } else {
         // Two half steps keep the spring stable on slow frames.
         for (let k = 0; k < 2; k++) {
-          s.vel += ((s.target - s.pos) * 185 - s.vel * 25) * (dt / 2)
+          s.vel += ((s.target - s.pos) * 120 - s.vel * 21.5) * (dt / 2)
           s.pos += s.vel * (dt / 2)
         }
         const gust = clamp(Math.abs(s.vel) * 0.28)
@@ -357,31 +365,36 @@ export function BookStack({ books, intro, onFlying, ref }: BookStackProps) {
     [moveTo, n],
   )
 
-  // Wheel: accumulate continuously, then settle on a book in the direction of
-  // travel. One mouse notch is only ~0.3 books, so rounding to the nearest
-  // would bounce it back to where it started.
+  // Wheel: one push turns one book. Trackpads keep sending events long after
+  // the fingers lift, so after a turn we wait for a pause, or for a push that
+  // isn't fading, before turning another.
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>
-    let start: number | null = null
+    let travel = 0
+    let last = -Infinity
+    let turned = -Infinity
+    let strength = 0
+    let spent = false
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return
-      const s = sim.current
-      start ??= Math.round(s.target)
+      const now = performance.now()
       const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
-      moveTo(s.target + clamp(dy * WHEEL_GAIN, -0.6, 0.6))
-      clearTimeout(timer)
-      timer = setTimeout(() => {
-        const from = start ?? Math.round(s.target)
-        const moved = s.target - from
-        start = null
-        moveTo(Math.abs(moved) < 0.08 ? from : from + Math.sign(moved) * Math.max(1, Math.round(Math.abs(moved))))
-      }, SNAP_DELAY)
+      const fresh = now - last > WHEEL_REST
+      const steady = now - turned > WHEEL_REPEAT && Math.abs(dy) >= 40 && Math.abs(dy) >= strength
+      last = now
+      strength = Math.abs(dy)
+      if (fresh || (spent && steady)) {
+        spent = false
+        travel = 0
+      }
+      if (spent) return
+      travel += dy
+      if (Math.abs(travel) < WHEEL_STEP) return
+      spent = true
+      turned = now
+      moveTo(Math.round(sim.current.target) + Math.sign(travel))
     }
     window.addEventListener("wheel", onWheel, { passive: true })
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener("wheel", onWheel)
-    }
+    return () => window.removeEventListener("wheel", onWheel)
   }, [moveTo])
 
   useEffect(() => {

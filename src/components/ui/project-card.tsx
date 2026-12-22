@@ -270,16 +270,3 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
     </Link>
   )
 }
-
-/** Dashed slot standing in for the projects still to come — same footprint as a card. */
-export function ProjectCardPlaceholder({ index }: { index: number }) {
-  return (
-    <div
-      className="flex aspect-[5/6] w-full flex-col items-center justify-center gap-3 rounded-[28px] border border-dashed border-white/[0.1] sm:aspect-[4/5]"
-      style={{ animation: `project-card-in 700ms cubic-bezier(0.22, 1, 0.36, 1) ${index * 90}ms both` }}
-    >
-      <span className="grid size-12 place-items-center rounded-2xl border border-white/10 text-xl text-white/30">+</span>
-      <p className="text-xs uppercase tracking-widest text-white/30">more soon</p>
-    </div>
-  )
-}

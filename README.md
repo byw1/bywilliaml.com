@@ -9,9 +9,8 @@ It's open source under the [MIT license](LICENSE): fork it, gut the content, and
 ## What's inside
 
 - **`/`** — the link hub: a draggable stack of 3-D hardcover books (real spines, page edges, perspective), a profile card, and a macOS-style dock with cosine magnification for socials.
-- **`/about`** — a drag-to-flip polaroid stack, bio, 3-D tilt cards with a pointer-tracked spotlight, an auto-scrolling book carousel, and manila folders that hinge open on hover.
-- **`/projects-test`** — 3-D tilt project cards with a pointer-tracked glare, staggered entrances, and a live/building status that turns a card into a real link when the project ships.
-- **`/projects`** — side projects, behind the homepage's Projects card. Charades leads, with the in-progress domains below it. `/builds` 301s here.
+- **`/about`** — a bio on a parchment scroll, a live 3-D miniature of the desk, tilt cards with a pointer-tracked spotlight, an auto-scrolling book carousel, and manila folders that hinge open on hover.
+- **`/projects`** — side projects, behind the homepage's Projects card. `/builds` 301s here.
 - **`/charades`** — the landing page for Charades: Make Your Own Decks (the iPhone party game, source at [byw1/Deckhead](https://github.com/byw1/Deckhead)). A 3-D Dex built from three.js primitives with real deck cards floating around him, a playable tilt demo, the deck wall and the app's own type and colours. `/charades/privacy` is the App Store privacy policy, and `/charades/decks` hands out the Claude skill and runs a deck maker that turns any AI's JSON into a QR code and a `.charades` file, entirely in the browser.
 - **`/imposter`** — the landing page for Imposter, Charades' sibling (the hidden-word party game, source at [byw1/imposter](https://github.com/byw1/imposter)). Shade, the red sticker mascot drawn from the app's own face data, a playable pass-the-phone round (peek, clues, vote, the steal), the topic wall and the app's lime/red/blue palette. `/imposter/privacy` is the App Store privacy policy.
 - **`/blackjack`** — a complete single-deck blackjack game (dealer AI, betting, confetti). It used to sit behind the "Projects" card and still lives at its own URL.
@@ -19,6 +18,8 @@ It's open source under the [MIT license](LICENSE): fork it, gut the content, and
 - **`/meet`** — a self-hosted Calendly. Public booking links (`/meet/personal`, `/meet/work`) that write to different calendars — Gmail and Zoho — while checking **all** connected calendars for conflicts, so the two can never collide. Every booking gets a Google Meet link, including the Zoho-hosted ones. See [`SCHEDULING.md`](SCHEDULING.md).
 - **`/admin`** — Google sign-in behind an email allowlist; connect calendar accounts, choose which ones block time, and edit each link's hours.
 - **`/blog`** — 301s to [the Substack](https://bywilliaml.substack.com/archive).
+
+Sound effects are synthesised in `src/lib/sound.ts` (no audio files) and stay off until the visitor presses the toggle in the corner. Call `playSound('click')` from any component; it does nothing while sound is off.
 
 Animation details worth stealing: the newer components (project cards, book carousel) write transforms to the DOM as CSS custom properties inside a single `requestAnimationFrame` — no React state on pointer move — and honor `prefers-reduced-motion`. "Random" visuals that render on the server (confetti trajectories, slot reels) derive from a seeded PRNG (`mulberry32` in `src/lib/utils.ts`) so hydration never mismatches.
 
@@ -46,8 +47,7 @@ All content is plain TypeScript data at the top of each page — there's no CMS 
 | --- | --- |
 | `src/app/page.tsx` | The three link cards, social URLs, profile name/status |
 | `src/app/layout.tsx` | Site title and description |
-| `src/app/about/page.tsx` | Bio, polaroids, infographic cards, books, folders |
-| `src/app/projects-test/page.tsx` | Projects (rank, status, accent colors, links) |
+| `src/app/about/page.tsx` | Bio, infographic cards, books, folders |
 | `src/app/projects/page.tsx` | The projects list behind the homepage card |
 | `src/components/charades/data.ts` | Charades links (GitHub, App Store once live), deck names and sample cards |
 | `src/components/imposter/data.ts` | Imposter links (GitHub, App Store or TestFlight once there is one), topic names and sample words |
@@ -61,7 +61,7 @@ All content is plain TypeScript data at the top of each page — there's no CMS 
 | `next.config.ts` | Redirects and the image-host allowlist (`remotePatterns`) — add your own image domains here |
 | `src/app/favicon.ico` | Still the default Next.js icon; replace it with yours |
 
-Reusable pieces live in `src/components/ui/` — `perspective-book`, `mac-os-dock`, `polaroid-stack`, `tilt-card`, `project-card`, `animated-folder`, `liquid-glass` — each self-contained with typed props.
+Reusable pieces live in `src/components/ui/` — `perspective-book`, `mac-os-dock`, `tilt-card`, `project-card`, `animated-folder` — each self-contained with typed props.
 
 ## Deploying
 

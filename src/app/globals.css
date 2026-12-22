@@ -138,3 +138,13 @@ body {
     transition: none;
   }
 }
+
+/* Homepage intro: the skip hint waits, so it never competes with the pen. */
+@keyframes intro-skip {
+  from {
+    opacity: 0;
+  }
+}
+.intro-skip {
+  animation: intro-skip 0.6s ease-out 0.9s backwards;
+}

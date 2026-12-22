@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Image from "next/image"
 import { Check, Mail } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -8,39 +8,19 @@ import { cn } from "@/lib/utils"
 interface IdentityBarProps {
   name: string
   handle: string
-  status: string
   email: string
   avatarSrc: string
   className?: string
-  /** IANA zone for the live clock. */
-  timeZone?: string
 }
 
-function useLocalTime(timeZone: string) {
-  // Rendered empty on the server so a prerendered page never shows the time
-  // the site happened to be built at; fills in on mount and ticks per minute.
-  const [time, setTime] = useState("")
-  useEffect(() => {
-    const fmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone })
-    const tick = () => setTime(fmt.format(new Date()))
-    tick()
-    const id = setInterval(tick, 15_000)
-    return () => clearInterval(id)
-  }, [timeZone])
-  return time
-}
-
-/** The homepage's floating identity bar: who, what they're up to, and how to reach them. */
+/** The homepage's floating identity bar: who, and how to reach them. */
 export function IdentityBar({
   name,
   handle,
-  status,
   email,
   avatarSrc,
   className,
-  timeZone = "America/Los_Angeles",
 }: IdentityBarProps) {
-  const time = useLocalTime(timeZone)
   const [copied, setCopied] = useState(false)
 
   const copy = async () => {
@@ -77,16 +57,7 @@ export function IdentityBar({
             />
           </svg>
         </div>
-        <div className="flex items-center gap-1.5 truncate text-xs text-white/50">
-          <span>{handle}</span>
-          <span className="text-white/25">·</span>
-          <span className="truncate text-white/70">{status}</span>
-        </div>
-      </div>
-
-      <div className="hidden shrink-0 flex-col items-end leading-tight sm:flex">
-        <span className="min-w-[56px] text-right text-xs tabular-nums text-white/80">{time || " "}</span>
-        <span className="text-[10px] uppercase tracking-widest text-white/35">LA</span>
+        <p className="truncate text-xs text-white/50">{handle}</p>
       </div>
 
       <button

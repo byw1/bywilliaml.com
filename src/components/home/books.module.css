@@ -22,7 +22,7 @@
     --fit: 1.1;
   }
 }
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (min-height: 980px) {
   .scene {
     --fit: 1.22;
   }

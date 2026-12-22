@@ -10,7 +10,7 @@ It's open source under the [MIT license](LICENSE): fork it, gut the content, and
 
 - **`/`** — the link hub: a draggable stack of 3-D hardcover books (real spines, page edges, perspective), a profile card, and a macOS-style dock with cosine magnification for socials.
 - **`/about`** — a bio on a parchment scroll, a live 3-D miniature of the desk, tilt cards with a pointer-tracked spotlight, an auto-scrolling book carousel, and manila folders that hinge open on hover.
-- **`/projects`** — side projects, behind the homepage's Projects card. `/builds` 301s here.
+- **`/projects`** — side projects, behind the homepage's Projects card. Each has a story page at `/projects/<name>` with a short looping video, and live GitHub stars. `/builds` 301s here.
 - **`/charades`** — the landing page for Charades: Make Your Own Decks (the iPhone party game, source at [byw1/Deckhead](https://github.com/byw1/Deckhead)). A 3-D Dex built from three.js primitives with real deck cards floating around him, a playable tilt demo, the deck wall and the app's own type and colours. `/charades/privacy` is the App Store privacy policy, and `/charades/decks` hands out the Claude skill and runs a deck maker that turns any AI's JSON into a QR code and a `.charades` file, entirely in the browser.
 - **`/imposter`** — the landing page for Imposter, Charades' sibling (the hidden-word party game, source at [byw1/imposter](https://github.com/byw1/imposter)). Shade, the red sticker mascot drawn from the app's own face data, a playable pass-the-phone round (peek, clues, vote, the steal), the topic wall and the app's lime/red/blue palette. `/imposter/privacy` is the App Store privacy policy.
 - **`/blackjack`** — a complete single-deck blackjack game on a 3D table: cards deal and flip, chips slide and stack. Rules live in `src/lib/blackjack`, drawing in `src/components/blackjack`.
@@ -51,7 +51,7 @@ All content is plain TypeScript data at the top of each page — there's no CMS 
 | `src/app/**/opengraph-image.tsx`, `src/app/apple-icon.tsx` | Link previews and the iPhone home screen icon, drawn at build time |
 | `src/app/sitemap.ts` | Pages listed for search engines; add new public pages here |
 | `src/app/about/page.tsx` | Bio, infographic cards, books, folders |
-| `src/app/projects/page.tsx` | The projects list behind the homepage card |
+| `src/lib/projects.ts` | The projects: cards, story pages and links. Videos and stills are in `public/projects/videos` |
 | `src/components/charades/data.ts` | Charades links (GitHub, App Store once live), deck names and sample cards |
 | `src/components/imposter/data.ts` | Imposter links (GitHub, App Store or TestFlight once there is one), topic names and sample words |
 | `src/app/imposter/privacy/page.tsx` | The Imposter privacy policy; keep it in step with `PRIVACY.md` in byw1/imposter |

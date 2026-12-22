@@ -5,27 +5,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-
-export interface Project {
-  /** Display order. 1 is the headline project. Not shown on the card. */
-  rank: number
-  /** Product name or domain, used as the card's wordmark. */
-  name: string
-  /** Only set once it actually serves — a card without href renders as a non-link. */
-  href?: string
-  /** One or two lines on what it does. Clamped so every card stays the same size. */
-  tagline?: string
-  status: 'live' | 'building' | 'soon'
-  /** Short label overriding the default status pill text, e.g. "iPhone · soon". */
-  statusLabel?: string
-  /** [from, to] accent stops for the glow and border light. */
-  accent: [string, string]
-  /** Square app icon. Falls back to a monogram. */
-  icon?: string
-  tags?: string[]
-  /** A 1280 by 620 screenshot, shown when the card opens. */
-  preview?: string
-}
+import { previewOf, statusText, type Project } from '@/lib/projects'
+import { RepoStats } from './repo-stats'
 
 const TILT_LIMIT = 10
 
@@ -94,11 +75,11 @@ export function ProjectCard({
   const onEnter = useCallback(() => {
     if (!reduced.current) setVars({ '--on': '1' })
     // Fetch the screenshot on the way to the click, not on page load.
-    if (project.preview && !preloaded.current) {
+    if (!preloaded.current) {
       preloaded.current = true
-      new window.Image().src = project.preview
+      new window.Image().src = previewOf(project)
     }
-  }, [setVars, project.preview])
+  }, [setVars, project])
 
   const onLeave = useCallback(
     () => setVars({ '--rx': '0deg', '--ry': '0deg', '--gx': '50%', '--gy': '35%', '--on': '0' }),
@@ -108,8 +89,7 @@ export function ProjectCard({
   const [from, to] = project.accent
   const linked = Boolean(project.href)
   const external = project.href?.startsWith('http')
-  const pill =
-    project.statusLabel ?? (project.status === 'live' ? 'live' : project.status === 'soon' ? 'coming soon' : 'building')
+  const pill = statusText(project)
 
   const inner = (
     <div
@@ -164,10 +144,11 @@ export function ProjectCard({
 
       {/* Content, layered at depth */}
       <div className="relative flex h-full flex-col p-6 sm:p-7" style={{ transformStyle: 'preserve-3d' }}>
-        <div className="flex items-start justify-end" style={{ transform: 'translateZ(30px)' }}>
+        <div className="flex items-center justify-between gap-2" style={{ transform: 'translateZ(30px)' }}>
+          {project.repo ? <RepoStats repo={project.repo} short className="text-[11px] text-white/50" /> : <span />}
           <span
             className={cn(
-              'rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-widest backdrop-blur-sm',
+              'shrink-0 rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-widest backdrop-blur-sm',
               project.status === 'live'
                 ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300'
                 : project.status === 'soon'

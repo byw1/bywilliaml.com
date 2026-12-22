@@ -1,10 +1,12 @@
 import type { MetadataRoute } from 'next'
+import { PROJECTS } from '@/lib/projects'
 
 // /date asks not to be indexed, and /meet and /admin are tools, so none are listed.
 const PATHS = [
   '/',
   '/about',
   '/projects',
+  ...PROJECTS.map(({ slug }) => `/projects/${slug}`),
   '/setup',
   '/videogames',
   '/youtube-channels',

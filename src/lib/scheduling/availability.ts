@@ -15,7 +15,7 @@ export { slotsFrom } from "./rules";
  */
 export async function busyWindows(from: Date, to: Date): Promise<BusyInterval[]> {
   const calendars = await query<{ connection_id: string; remote_id: string }>(
-    `SELECT connection_id, remote_id FROM calendars WHERE blocks_time = true`,
+    `SELECT connection_id, remote_id FROM calendars WHERE blocks_time = 1`,
   );
 
   const byConnection = new Map<string, string[]>();
@@ -48,7 +48,7 @@ export async function busyWindows(from: Date, to: Date): Promise<BusyInterval[]>
 
   const booked = await query<{ starts_at: Date; ends_at: Date }>(
     `SELECT starts_at, ends_at FROM bookings
-      WHERE status = 'confirmed' AND ends_at > $1 AND starts_at < $2`,
+      WHERE status = 'confirmed' AND ends_at > ?1 AND starts_at < ?2`,
     [from, to],
   );
   intervals.push(

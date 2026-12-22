@@ -1,9 +1,9 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
 
 const BLOG_URL = "https://bywilliaml.substack.com/archive";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
   // Plain 301s, not `permanent: true`. `permanent` emits a 308, and Next adds a
   // `Refresh` header alongside 308 for IE11 — link scanners on social platforms
   // read a Refresh header as a client-side bounce. A bare 301 is the oldest and
@@ -19,19 +19,7 @@ const nextConfig: NextConfig = {
       { source: "/builds", destination: "/projects", statusCode: 301 },
     ];
   },
-  async headers() {
-    // Files in public/ keep their names between deploys, so they get a week in
-    // the browser rather than forever. Rename a file to replace it instantly.
-    return [
-      {
-        source: "/:path*.(jpg|jpeg|png|webp|avif|svg)",
-        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
-      },
-    ];
-  },
   images: {
-    // Same week for the resized copies next/image serves.
-    minimumCacheTTL: 604800,
     remotePatterns: [
       {
         protocol: "https",
@@ -42,3 +30,6 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Gives `next dev` a local copy of the D1 database.
+if (process.env.NODE_ENV === "development") initOpenNextCloudflareForDev();

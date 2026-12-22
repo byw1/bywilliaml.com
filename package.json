@@ -13,10 +13,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "migrate": "node scripts/migrate.mjs",
-    "test": "node --experimental-strip-types --test 'src/**/*.test.ts'"
+    "migrate": "wrangler d1 migrations apply DB --remote",
+    "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "build:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare populateCache local",
+    "deploy": "opennextjs-cloudflare deploy",
+    "migrate:local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@react-three/drei": "^10.7.8",
     "@react-three/fiber": "^9.7.0",
     "@tailwindcss/postcss": "^4",
@@ -25,12 +30,11 @@
     "@types/react-dom": "^19",
     "clsx": "^2.1.1",
     "eslint": "^9",
-    "eslint-config-next": "^16",
+    "eslint-config-next": "^16.5.3",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1",
     "luxon": "^3.7.2",
-    "next": "^16",
-    "pg": "^8.23.0",
+    "next": "^16.5.3",
     "qrcode": "^1.5.4",
     "react": "^19",
     "react-dom": "^19",
@@ -41,8 +45,11 @@
   },
   "devDependencies": {
     "@types/luxon": "^3.7.5",
-    "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
-    "@types/three": "^0.185.4"
+    "@types/three": "^0.185.4",
+    "wrangler": "^4.176.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

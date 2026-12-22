@@ -16,9 +16,6 @@ function required(name: string): string {
 }
 
 export const env = {
-  get databaseUrl() {
-    return required("DATABASE_URL");
-  },
   /** 32 bytes, base64. Encrypts OAuth refresh tokens at rest. */
   get encryptionKey() {
     return required("SCHEDULING_ENCRYPTION_KEY");
@@ -68,7 +65,6 @@ export const env = {
  * everything else works while only Google is connected.
  */
 const REQUIRED_FOR_SCHEDULING = [
-  "DATABASE_URL",
   "SCHEDULING_ENCRYPTION_KEY",
   "SCHEDULING_SESSION_SECRET",
   "ADMIN_EMAILS",
@@ -93,8 +89,7 @@ export function schedulingConfigured(): boolean {
  */
 export function databaseConfigured(): boolean {
   return Boolean(
-    process.env.DATABASE_URL &&
-      process.env.SCHEDULING_ENCRYPTION_KEY &&
+    process.env.SCHEDULING_ENCRYPTION_KEY &&
       process.env.SCHEDULING_SESSION_SECRET,
   );
 }

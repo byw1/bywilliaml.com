@@ -95,8 +95,6 @@ export default async function AdminPage({
     );
   }
 
-  // listBookingTypes() applies any pending migrations, so a fresh deploy
-  // needs no manual step.
   const [connections, types, bookings, calendars] = await Promise.all([
     listConnections(),
     listBookingTypes(),

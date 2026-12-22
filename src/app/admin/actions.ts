@@ -10,7 +10,7 @@ import type { WeeklyAvailability } from "@/lib/scheduling/types";
 
 export async function setCalendarBlocking(formData: FormData): Promise<void> {
   await requireAdmin();
-  await query("UPDATE calendars SET blocks_time = $2 WHERE id = $1", [
+  await query("UPDATE calendars SET blocks_time = ?2 WHERE id = ?1", [
     formData.get("calendarId"),
     formData.get("blocks") === "true",
   ]);
@@ -28,7 +28,7 @@ export async function disconnectAccount(formData: FormData): Promise<void> {
   await requireAdmin();
   // Booking types pointing at this account keep their row but lose their host,
   // which the admin page flags rather than silently taking bookings nowhere.
-  await query("DELETE FROM connections WHERE id = $1", [
+  await query("DELETE FROM connections WHERE id = ?1", [
     formData.get("connectionId"),
   ]);
   revalidatePath("/admin");
@@ -91,7 +91,7 @@ export async function createBookingType(formData: FormData): Promise<void> {
 
   await query(
     `INSERT INTO booking_types (slug, title, availability)
-     VALUES ($1, $2, $3::jsonb)
+     VALUES (?1, ?2, ?3)
      ON CONFLICT (slug) DO NOTHING`,
     [
       slug,

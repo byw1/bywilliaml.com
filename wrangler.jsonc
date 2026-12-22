@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bywilliaml-com",
+  "account_id": "90b516fd4f3f1e325275cd76f21e6d96",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Resizes pictures for next/image.
+  "images": { "binding": "IMAGES" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bywilliaml-com",
+      "database_id": "6f36c0d9-dfb1-493d-8acd-0a5bf43da37d",
+      "migrations_dir": "db/migrations"
+    }
+  ],
+  // Secrets (API keys and so on) are not here. See DEPLOY.md.
+  "vars": {
+    "APP_URL": "https://bywilliaml.com",
+    "ADMIN_EMAILS": "william@bywilliaml.com"
+  },
+  "observability": { "enabled": true },
+  // Branch previews. No database, so a preview can't touch real bookings.
+  "previews": {
+    "vars": { "APP_URL": "https://bywilliaml.com" },
+    "images": { "binding": "IMAGES" }
+  }
+}

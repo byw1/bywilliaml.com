@@ -18,7 +18,7 @@ function phoneSpot(pathname: string) {
   // The homepage doesn't scroll, and has room above the dock.
   if (pathname === '/') return 'fixed bottom-28'
   if (/^\/(charades|imposter)(\/|$)/.test(pathname)) return 'absolute top-[4.75rem]'
-  if (/^\/(about|projects|setup|videogames|youtube-channels)(\/|$)/.test(pathname)) return 'absolute top-3.5'
+  if (/^\/(about|projects|setup|subscribe|videogames|youtube-channels)(\/|$)/.test(pathname)) return 'absolute top-3.5'
   // The games keep the coins there.
   return 'absolute top-14'
 }

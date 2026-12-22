@@ -11,6 +11,7 @@ const SCENE_OF: [path: string, scene: SceneName][] = [
   ['/about', 'about'],
   ['/projects', 'projects'],
   ['/setup', 'setup'],
+  ['/subscribe', 'about'],
   ['/blackjack', 'casino'],
   ['/videogames', 'arcade'],
   ['/youtube-channels', 'television'],

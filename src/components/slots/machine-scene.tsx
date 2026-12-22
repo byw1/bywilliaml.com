@@ -457,20 +457,21 @@ function Coins({ win, amount, reduced }: { win: number; amount: number; reduced:
 }
 
 /** Fits the machine above the controls, and leans with the pointer. */
-function Rig({ reduced, bottom }: { reduced: boolean; bottom: number }) {
+function Rig({ reduced, controls }: { reduced: boolean; controls: number }) {
   const { camera, size, invalidate } = useThree()
   const lean = useRef({ x: 0, y: 0, tx: 0, ty: 0 })
   const distance = useRef(12)
 
   useLayoutEffect(() => {
     const cam = camera as THREE.PerspectiveCamera
-    const top = 44
+    // Short screens lay the controls out in one row.
+    const [top, bottom] = size.height < 500 ? [12, 84] : [44, controls]
     const half = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
     const usable = Math.max(0.35, (size.height - bottom - top) / size.height)
     distance.current = Math.max(2.95 / (half * usable), 2.45 / (half * (size.width / size.height)))
     cam.setViewOffset(size.width, size.height, 0, (bottom - top) / 2, size.width, size.height)
     invalidate()
-  }, [camera, size, bottom, invalidate])
+  }, [camera, size, controls, invalidate])
 
   useEffect(() => {
     if (reduced) return
@@ -506,7 +507,7 @@ export default function MachineScene({
   winnings,
   disabled,
   reduced,
-  bottom,
+  controls,
   onPull,
 }: {
   stops: number[]
@@ -518,7 +519,7 @@ export default function MachineScene({
   disabled: boolean
   reduced: boolean
   /** Pixels at the bottom of the screen covered by the controls. */
-  bottom: number
+  controls: number
   onPull: () => void
 }) {
   return (
@@ -531,7 +532,7 @@ export default function MachineScene({
       gl={{ antialias: true, alpha: true }}
       style={{ position: 'absolute', inset: 0, touchAction: 'none' }}
     >
-      <Rig reduced={reduced} bottom={bottom} />
+      <Rig reduced={reduced} controls={controls} />
       <ambientLight intensity={0.55} />
       <spotLight
         position={[-3, 8, 8]}

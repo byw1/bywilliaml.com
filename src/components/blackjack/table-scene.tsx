@@ -358,13 +358,15 @@ function Rig() {
     const cam = camera as THREE.PerspectiveCamera
     const aspect = size.width / size.height
     const halfV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
-    const distance = Math.max(8.3, 1.72 / (halfV * aspect))
+    // The title and the buttons cover the edges, so fit between them.
+    const [top, bottom] = size.height < 500 ? [58, 70] : [125, 80]
+    const distance = Math.max((6.7 * size.height) / (size.height - top - bottom), 1.72 / (halfV * aspect))
     // Steeper on narrow screens, where height is plentiful and width isn't.
     const pitch = THREE.MathUtils.degToRad(aspect < 0.8 ? 64 : 54)
     const focus = new THREE.Vector3(0, 0, 0.55)
     cam.position.set(0, Math.sin(pitch) * distance, focus.z + Math.cos(pitch) * distance)
     cam.lookAt(focus)
-    cam.updateProjectionMatrix()
+    cam.setViewOffset(size.width, size.height, 0, (bottom - top) / 2, size.width, size.height)
     invalidate()
   }, [camera, size, invalidate])
   return null

@@ -204,8 +204,8 @@ export default function BlackjackPage() {
             <span className="sr-only">coins</span>
           </p>
         </div>
-        <h1 className="mt-3 text-center text-3xl font-bold tracking-tight text-white sm:mt-0 sm:text-4xl">Blackjack</h1>
-        <p className="mt-1 text-center text-sm text-white/70" role="status">
+        <h1 className="mt-3 text-center text-3xl font-bold tracking-tight text-white sm:mt-0 sm:text-4xl [@media(max-height:500px)]:sr-only">Blackjack</h1>
+        <p className="mt-1 text-center text-sm text-white/70 [@media(max-height:500px)]:-mt-5" role="status">
           {message}
         </p>
       </header>

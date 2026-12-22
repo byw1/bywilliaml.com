@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Caveat, Poppins } from "next/font/google";
-import { MotionSettings } from "@/components/ui/motion-settings";
 import { SoundToggle } from "@/components/ui/sound-toggle";
 import "./globals.css";
 
@@ -32,7 +31,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`h-full antialiased ${poppins.variable} ${caveat.variable}`}>
       <body className="min-h-full flex flex-col font-sans overflow-x-hidden">
-        <MotionSettings>{children}</MotionSettings>
+        {children}
         <SoundToggle />
       </body>
     </html>

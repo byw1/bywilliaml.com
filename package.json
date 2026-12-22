@@ -27,7 +27,6 @@
     "eslint": "^9",
     "eslint-config-next": "^16",
     "framer-motion": "^12.38.0",
-    "gsap": "^3",
     "lucide-react": "^1",
     "luxon": "^3.7.2",
     "next": "^16",

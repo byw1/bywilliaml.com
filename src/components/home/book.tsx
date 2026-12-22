@@ -15,7 +15,6 @@ export interface HomeBook {
   dye: [base: string, light: string]
   /** Foil stamping: shade, body, highlight. */
   foil: [low: string, mid: string, high: string]
-  ribbon: string
   /** Background and text of the page inside, when that page isn't black. */
   page?: [paper: string, ink: string]
 }
@@ -116,8 +115,7 @@ export function Book({ book, note, ref, onClick, onFocus }: BookProps) {
                 <span className={styles.description}>{book.description}</span>
               </span>
             </span>
-            <span className={styles.wear} />
-            <span className={styles.sheen} />
+              <span className={styles.sheen} />
             <span className={styles.rim} />
             <a
               href={book.href}
@@ -147,25 +145,6 @@ export function Book({ book, note, ref, onClick, onFocus }: BookProps) {
           </span>
         </span>
       </span>
-    </div>
-  )
-}
-
-/** The plank a book stands on, with its shadow and its ribbon trailing over the edge. */
-export function Shelf({ book, ref }: { book: HomeBook; ref: Ref<HTMLDivElement> }) {
-  return (
-    <div
-      ref={ref}
-      aria-hidden="true"
-      className={cn(styles.stage, styles.shelf)}
-      style={{ "--ribbon": book.ribbon } as React.CSSProperties}
-    >
-      <span className={cn(styles.plank, styles.plankUnder)} />
-      <span className={cn(styles.plank, styles.plankTop)} />
-      <span className={styles.contact} />
-      <span className={styles.ribbonFlat} />
-      <span className={cn(styles.plank, styles.plankFront)} />
-      <span className={styles.ribbonHang} />
     </div>
   )
 }

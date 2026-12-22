@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { playSound } from "@/lib/sound"
 import type { IntroStage } from "@/components/ui/signature-intro"
 import { cn } from "@/lib/utils"
-import { Book, LEAVES, Shelf, type BookNote, type HomeBook } from "./book"
+import { Book, LEAVES, type BookNote, type HomeBook } from "./book"
 import styles from "./books.module.css"
 
 /** Vertical distance between neighbouring books, in px. Wide enough that the
@@ -24,8 +24,6 @@ const PERSPECTIVE = 1100
 const BOOK = { w: 196, h: 240, t: 36 }
 /** How far the light floats in front of the books, in px. */
 const LIGHT_Z = 420
-/** Height of the tile in panel.webp, so the wall can loop without a seam. */
-const WALL_TILE = 512
 
 const OPEN_MS = 1300
 const CLOSE_MS = 1050
@@ -45,7 +43,6 @@ const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 /** Progress of a sub-animation that runs from `from` for `span` of the whole. */
 const part = (p: number, from: number, span: number) => clamp((p - from) / span)
-const rad = (deg: number) => (deg * Math.PI) / 180
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 const easeOut = (t: number) => 1 - (1 - t) ** 3
 /** Frame-rate independent approach of `a` towards `b`. */
@@ -55,17 +52,15 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 
 interface BookParts {
   el: HTMLElement
-  shelf: HTMLElement
   cover: HTMLElement
   shadow: HTMLElement
   leaves: HTMLElement[]
 }
 
-function partsOf(el: HTMLElement, shelf: HTMLElement): BookParts {
+function partsOf(el: HTMLElement): BookParts {
   const one = (name: string) => el.querySelector<HTMLElement>(`[data-part=${name}]`)!
   return {
     el,
-    shelf,
     cover: one("cover"),
     shadow: one("shadow"),
     leaves: Array.from(el.querySelectorAll<HTMLElement>("[data-part=leaf]")),
@@ -96,23 +91,8 @@ interface BookStackProps {
   ref?: Ref<BookStackHandle>
 }
 
-/** Specks adrift in the light. Fixed numbers, so server and browser agree. */
-const SPECKS = Array.from({ length: 16 }, (_, i) => {
-  const spread = (k: number) => (i * k) % 1
-  return {
-    left: `${(8 + spread(0.618) * 84).toFixed(1)}%`,
-    top: `${(18 + spread(0.381) * 70).toFixed(1)}%`,
-    "--size": `${(1.5 + spread(0.27) * 2.2).toFixed(1)}px`,
-    "--sway": `${(spread(0.53) * 140 - 70).toFixed(0)}px`,
-    "--rise": `${(-90 - spread(0.71) * 150).toFixed(0)}px`,
-    animationDuration: `${(13 + spread(0.43) * 13).toFixed(1)}s`,
-    animationDelay: `${(-spread(0.87) * 26).toFixed(1)}s`,
-  } as React.CSSProperties
-})
-const Dust = () => SPECKS.map((style, i) => <span key={i} className={styles.speck} style={style} />)
-
 /**
- * The homepage books as a bookcase that loops. `target`, measured in books, is where the
+ * The homepage books as a drum. `target`, measured in books, is where the
  * stack is headed: wheel, drag, keys and the dots all just move it, and one
  * spring chases it. A single frame loop turns that, the light and any opening
  * book into transforms and custom properties, then goes to sleep as soon as
@@ -124,12 +104,9 @@ export function BookStack({ books, notes, intro, onFlying, ref }: BookStackProps
   const [active, setActive] = useState(0)
 
   const scene = useRef<HTMLDivElement>(null)
-  const wall = useRef<HTMLDivElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
-  const dark = useRef<HTMLDivElement>(null)
+  const glow = useRef<HTMLDivElement>(null)
   const veil = useRef<HTMLDivElement>(null)
   const covers = useRef<(HTMLDivElement | null)[]>([])
-  const shelves = useRef<(HTMLDivElement | null)[]>([])
   const parts = useRef<BookParts[]>([])
 
   const sim = useRef({
@@ -166,13 +143,7 @@ export function BookStack({ books, notes, intro, onFlying, ref }: BookStackProps
       const lightY = (s.ly * vh) / 2
       const flying = s.flight?.index ?? -1
 
-      if (dark.current) dark.current.style.transform = `translate3d(${lightX * 0.4}px, ${lightY * 0.4}px, 0)`
-      if (panel.current) {
-        // The wall is further away than the shelves, so it passes more slowly.
-        const climb = -s.pos * SPACING * s.fit * 0.66
-        panel.current.style.transform = `translate3d(0, ${(((climb % WALL_TILE) + WALL_TILE) % WALL_TILE).toFixed(2)}px, 0)`
-      }
-      if (wall.current) wall.current.style.opacity = flying >= 0 ? (1 - part(p, 0.3, 0.4)).toFixed(3) : ""
+      if (glow.current) glow.current.style.transform = `translate3d(${lightX * 0.8}px, ${lightY * 0.8}px, 0)`
 
       // How big the page must get to cover the whole window.
       const cover = 1.12 * Math.max(vw / ((BOOK.w - 6) * s.fit), vh / ((BOOK.h - 12) * s.fit), 1.5)
@@ -192,28 +163,16 @@ export function BookStack({ books, notes, intro, onFlying, ref }: BookStackProps
         // Under perspective a plane at z looks P/(P-z) times bigger.
         const flyZ = PERSPECTIVE * (1 - 1 / scale)
         // An open book is twice as wide, so it slides over while it opens.
-        const slide = turn * (1 - fly) * 52
-        const slotY = d * SPACING * (1 + away * 0.7)
+        const x = turn * (1 - fly) * 52
+        const y = d * SPACING * (1 + away * 0.7) - lift * 6
         // Eased, so a book glides out of the front spot instead of jerking.
         const back = Math.sin((Math.min(dist, 1) * Math.PI) / 2) ** 2
-        const slotZ = -back * DEPTH - away * 260
-        const near = (1 - back) * (1 - turn)
-        const rx = (s.ly * 4 + s.ty * 10) * near
-        const ry = mix(-22 + s.lx * 8 - lift * 9 - s.tx * 18 * near, 0, turn)
-        const rz = s.tx * 3.5 * near
-
-        // It tips on the edge it stands on, so its feet never sink into the
-        // shelf: turn about the bottom, then raise it by what would dip under.
-        const half = BOOK.h / 2
-        const a = rad(rx)
-        const e = rad(ry)
-        const r = rad(rz)
-        const depth = (Math.abs(Math.sin(e)) * BOOK.w + Math.cos(e) * BOOK.t) / 2
-        const width = (Math.cos(e) * BOOK.w + Math.abs(Math.sin(e)) * BOOK.t) / 2
-        const dip = depth * Math.abs(Math.sin(a)) + width * Math.abs(Math.sin(r))
-        const x = slide + half * Math.cos(a) * Math.sin(r)
-        const y = slotY + half * (1 - Math.cos(a) * Math.cos(r)) - dip - lift * 6
-        const z = slotZ - half * Math.sin(a) + lift * 18 + flyZ
+        const z = -back * DEPTH + lift * 26 - away * 260 + flyZ
+        // Tipping the phone leans the front book; the ones behind keep still.
+        const lean = 1 - back
+        const rx = (-d * 10 + s.ly * 5 + s.ty * 10 * lean) * (1 - turn)
+        const ry = mix(-22 + s.lx * 8 - lift * 9 - s.tx * 18 * lean, 0, turn)
+        const rz = s.tx * 3.5 * lean * (1 - turn)
 
         b.el.style.setProperty(
           "--pose",
@@ -228,6 +187,8 @@ export function BookStack({ books, notes, intro, onFlying, ref }: BookStackProps
         b.el.toggleAttribute("data-inside", fly > 0.12)
 
         // Lambert, per face: a face is as bright as it is turned to the light.
+        const a = (rx * Math.PI) / 180
+        const e = (ry * Math.PI) / 180
         const vx = lightX - x
         const vy = lightY - y
         const len = Math.hypot(vx, vy, LIGHT_Z)
@@ -247,24 +208,9 @@ export function BookStack({ books, notes, intro, onFlying, ref }: BookStackProps
         css.setProperty("--fp", `${(50 + s.lx * 34 + s.ly * 14 + d * 55 + (ry + 22) * 1.4).toFixed(1)}%`)
         css.setProperty("--label", (easeOut(part(p, 0.3, 0.2)) * (mine ? 1 - part(p, 0.62, 0.2) : 0)).toFixed(3))
 
-        // The plank stays in the slot while its book lifts, leans or leaves.
-        // Seen from below, its front edge hides the book's feet; from above, the
-        // book stands in front of it. At eye level neither overlaps.
-        const shelf = b.shelf.style
-        shelf.zIndex = slotY + half < 0 ? "2" : "0"
-        shelf.setProperty("--at", `translate3d(0, ${(slotY + half + 1).toFixed(2)}px, ${slotZ.toFixed(2)}px)`)
-        shelf.setProperty("--fade", fade.toFixed(3))
-        shelf.setProperty("--shelf", (clamp(fade * 4) * (mine ? 1 - part(p, 0, 0.3) : 1)).toFixed(3))
-        shelf.setProperty(
-          "--contact",
-          `translate3d(${(-vx * 0.05).toFixed(1)}px, 0, ${(-10 - Math.max(0, -vy) * 0.02).toFixed(1)}px) scale3d(${(1 + lift * 0.12).toFixed(3)}, 1, 1)`,
-        )
-        shelf.setProperty("--grounded", (clamp(fade * 4) * (1 - lift * 0.35) * (1 - open)).toFixed(3))
-        shelf.setProperty("--swing", `rotateX(${(6 + clamp(s.vel * 5, -22, 22) * near).toFixed(2)}deg) rotateZ(${(-s.tx * 12 * near).toFixed(2)}deg)`)
-
         // The shadow is thrown away from the light, onto the dark behind.
         b.shadow.style.transform = `translate3d(${(-vx * 0.07).toFixed(1)}px, ${(-vy * 0.07 + 10).toFixed(1)}px, -40px)`
-        b.shadow.style.opacity = (0.6 * (1 - fly)).toFixed(3)
+        b.shadow.style.opacity = (0.75 * (1 - fly)).toFixed(3)
 
         // Turning the stack lifts the cover and loose leaves of the front book
         // only; the ones behind stay shut.
@@ -395,10 +341,7 @@ export function BookStack({ books, notes, intro, onFlying, ref }: BookStackProps
   // from a page, start inside that page's book and close it behind them.
   useLayoutEffect(() => {
     const s = sim.current
-    parts.current = books.flatMap((_, i) => {
-      const [el, shelf] = [covers.current[i], shelves.current[i]]
-      return el && shelf ? partsOf(el, shelf) : []
-    })
+    parts.current = covers.current.filter((el) => el !== null).map(partsOf)
     measure()
     let back = -1
     try {
@@ -653,12 +596,8 @@ export function BookStack({ books, notes, intro, onFlying, ref }: BookStackProps
           intro !== "drawing" ? "opacity-100" : "opacity-0",
         )}
       >
-        <div ref={wall} className={styles.wall}>
-          <div ref={panel} className={styles.panel} />
-          <div ref={dark} className={styles.dark} />
-        </div>
+        <div ref={glow} className={styles.glow} />
         <div className={styles.grain} />
-        <Dust />
       </div>
 
       {/* Opacity lives out here: on anything inside the scene it would flatten
@@ -671,15 +610,6 @@ export function BookStack({ books, notes, intro, onFlying, ref }: BookStackProps
         )}
       >
         <div ref={scene} className={styles.scene}>
-          {books.map((book, index) => (
-            <Shelf
-              key={book.id}
-              ref={(el) => {
-                shelves.current[index] = el
-              }}
-              book={book}
-            />
-          ))}
           {books.map((book, index) => (
             <Book
               key={book.id}

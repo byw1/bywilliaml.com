@@ -30,7 +30,6 @@ const BOOKS: HomeBook[] = [
     icon: <User className="size-5" />,
     dye: ["#171d42", "#2b3570"],
     foil: GOLD,
-    ribbon: "#a3202f",
   },
   {
     id: "projects",
@@ -40,7 +39,6 @@ const BOOKS: HomeBook[] = [
     icon: <Code className="size-5" />,
     dye: ["#22272f", "#48515f"],
     foil: SILVER,
-    ribbon: "#c4722a",
   },
   {
     id: "blog",
@@ -50,7 +48,6 @@ const BOOKS: HomeBook[] = [
     icon: <PenLine className="size-5" />,
     dye: ["#123424", "#2a6446"],
     foil: GOLD,
-    ribbon: "#c9a13b",
     page: [PAPER, INK],
   },
 ]

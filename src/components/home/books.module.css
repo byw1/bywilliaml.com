@@ -11,9 +11,9 @@
   max-width: 320px;
   transform: scale(var(--fit, 1));
 }
-/* Every shelf, and every book, has a 3D space of its own, so CSS decides what
-   goes over what. Left to sort them all in one space, Chromium cut planes up
-   where they crossed and drew pieces of them in the wrong order. */
+/* Every book has a 3D space of its own, so CSS decides what goes over what.
+   Left to sort them all in one space, Chromium cut planes up where they
+   crossed and drew pieces of them in the wrong order. */
 .stage {
   position: absolute;
   inset: 0;
@@ -104,7 +104,7 @@
   position: absolute;
   inset: -2%;
   background: #000;
-  opacity: 0.6;
+  opacity: 0.75;
   filter: blur(22px);
   pointer-events: none;
 }
@@ -200,20 +200,6 @@
     rgb(0 0 0 / 0.1) 82%,
     transparent
   );
-}
-/* Handled for years: the dye has rubbed off the corners and edges. */
-.wear {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--dye-hi) 62%, #d9c6a0);
-  opacity: 0.6;
-  mask: url('/home/wear.webp') 0 0 / 100% 100%;
-}
-.stage:nth-child(3n + 1) .wear {
-  transform: scaleY(-1);
-}
-.stage:nth-child(3n + 2) .wear {
-  transform: scaleX(-1);
 }
 /* The light's pool on the cloth. */
 .sheen {
@@ -398,110 +384,23 @@
   filter: brightness(var(--b-leaf, 1));
 }
 
-/* The bookcase's back panel, and the dark with a hole in it where the light
-   falls. Both are only ever moved by transform. */
-.wall {
+/* Light on the darkness behind the books. Moved by transform only. */
+.glow {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-.panel {
-  position: absolute;
-  inset: -512px 0 0;
-  background: url('/home/panel.webp') 50% 0 / 512px 512px;
-}
-.dark {
-  position: absolute;
-  inset: -40%;
+  left: 50%;
+  top: 50%;
+  width: 1100px;
+  height: 1100px;
+  margin: -550px 0 0 -550px;
+  border-radius: 50%;
   background: radial-gradient(
-    ellipse 900px 640px at center,
-    rgb(0 0 0 / 0.08),
-    rgb(0 0 0 / 0.4) 35%,
-    rgb(0 0 0 / 0.72) 65%,
-    rgb(0 0 0 / 0.88)
+    closest-side,
+    rgb(255 233 205 / 0.15),
+    rgb(226 214 255 / 0.065) 38%,
+    rgb(190 190 255 / 0.02) 68%,
+    transparent
   );
 }
-
-/* A shelf's faces are flat pictures stacked in the order written. Each starts
-   from --at, the middle of the spot the book stands on. */
-.shelf > span {
-  position: absolute;
-  opacity: var(--shelf, 1);
-  backface-visibility: hidden;
-}
-.shelf > .plank {
-  /* Down from the middle of the stage, where the stack measures from. */
-  top: 50%;
-  left: calc(50% - 700px);
-  width: 1400px;
-  /* Ends sink into the dark. Painted on, because a mask here costs far more. */
-  --ends: linear-gradient(90deg, #040201, transparent 30%, transparent 70%, #040201);
-}
-.shelf > .plankTop {
-  height: 220px;
-  margin-top: -130px;
-  transform-origin: 50% 130px;
-  transform: var(--at) rotateX(90deg);
-  background:
-    var(--ends),
-    radial-gradient(ellipse 330px 190px at 50% 60%, rgb(255 214 160 / 0.4), transparent),
-    linear-gradient(180deg, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.1) 60%),
-    url('/home/shelf.webp') 50% 0 / 640px 220px;
-  filter: brightness(calc(var(--fade) * 1.25));
-}
-.shelf > .plankUnder {
-  height: 220px;
-  margin-top: -90px;
-  transform-origin: 50% 90px;
-  transform: var(--at) translateY(15px) rotateX(-90deg);
-  background:
-    var(--ends),
-    linear-gradient(0deg, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.6)),
-    url('/home/shelf.webp') 50% 0 / 640px 220px;
-}
-.shelf > .plankFront {
-  height: 15px;
-  transform-origin: 50% 0;
-  transform: var(--at) translateZ(90px);
-  background:
-    var(--ends),
-    linear-gradient(180deg, rgb(255 226 180 / 0.5) 0 1px, rgb(255 226 180 / 0.1) 2px, transparent 7px, rgb(0 0 0 / 0.5)),
-    radial-gradient(ellipse 380px 60px at 50% 50%, rgb(255 214 160 / 0.28), transparent),
-    url('/home/shelf.webp') 50% -92px / 640px 220px;
-  filter: brightness(calc(var(--fade) * 1.15));
-}
-.shelf > .contact {
-  left: calc(50% - 165px);
-  top: calc(50% - 85px);
-  width: 330px;
-  height: 170px;
-  opacity: var(--grounded, 1);
-  transform: var(--at) var(--contact) rotateX(90deg);
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.95) 30%, rgb(0 0 0 / 0.55) 62%, transparent);
-}
-
-/* The bookmark: flat along the shelf from under the pages, then over the edge. */
-.shelf > .ribbonFlat,
-.shelf > .ribbonHang {
-  top: 50%;
-  left: calc(50% + 38px);
-  width: 10px;
-  transform-origin: 50% 0;
-  background:
-    linear-gradient(90deg, rgb(0 0 0 / 0.3), rgb(255 255 255 / 0.28) 38%, transparent 60%, rgb(0 0 0 / 0.3)),
-    var(--ribbon);
-  filter: brightness(var(--fade));
-}
-.shelf > .ribbonFlat {
-  height: 91px;
-  transform: var(--at) rotateX(90deg);
-}
-.shelf > .ribbonHang {
-  height: 42px;
-  transform: var(--at) translateZ(91px) var(--swing);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 6px), 0 100%);
-}
-
 /* The newest post, on a paper label stuck to the cover. */
 .note {
   position: absolute;
@@ -547,28 +446,7 @@
   }
 }
 
-.speck {
-  position: absolute;
-  width: var(--size);
-  height: var(--size);
-  border-radius: 50%;
-  background: #ffe2b8;
-  opacity: 0;
-  animation: drift linear infinite;
-}
-@keyframes drift {
-  25%,
-  70% {
-    opacity: 0.5;
-  }
-  to {
-    transform: translate3d(var(--sway), var(--rise), 0);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .speck {
-    display: none;
-  }
   .note {
     animation: none;
     transition: none;
@@ -580,7 +458,7 @@
   position: absolute;
   inset: 0;
   background: url('/home/grain.png');
-  opacity: 0.3;
+  opacity: 0.35;
 }
 
 .veil {

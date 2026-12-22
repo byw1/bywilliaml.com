@@ -44,3 +44,13 @@ export function damp(from: number, to: number, speed: number, delta: number) {
 export const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
 export const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 export const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
+
+/** Three hard bands of light, for the flat sticker look. */
+export function toonGradient() {
+  const texture = new THREE.DataTexture(new Uint8Array([165, 220, 255]), 3, 1, THREE.RedFormat)
+  texture.minFilter = THREE.NearestFilter
+  texture.magFilter = THREE.NearestFilter
+  texture.generateMipmaps = false
+  texture.needsUpdate = true
+  return texture
+}

@@ -155,7 +155,7 @@ export default function SlotPage() {
             </button>
           </div>
         )}
-        <p className="text-center text-xs text-white/60">Pull the lever or press spin. Wins pay up to 100x.</p>
+        <p className="text-center text-xs text-white/60">Pull the lever or press spin</p>
       </div>
     </main>
   )

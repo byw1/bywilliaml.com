@@ -1,142 +1,161 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { ArrowLeft } from 'lucide-react'
-import Link from 'next/link'
+import { useRef, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
+import { motion } from 'framer-motion'
+import { ArrowLeft } from 'lucide-react'
+import { GameScreen } from '@/components/videogames/game-screen'
+import { CURRENT, RETIRED, type Game } from '@/components/videogames/games'
+import { playSound } from '@/lib/sound'
+import '@/components/videogames/videogames.css'
 
-// Icons are official app/store art, saved locally under public/games/
-// (iTunes lookups for the mobile titles, Steam art for Satisfactory).
-interface Game {
-  name: string
-  description: string
-  category: string
-  icon: string
-  modes?: string[]
+function Cartridge({ game }: { game: Game }) {
+  return (
+    <motion.div
+      layoutId={`cart-${game.id}`}
+      transition={{ type: 'spring', stiffness: 210, damping: 24 }}
+      className="vg-cart"
+      style={{ '--shell': game.shell } as React.CSSProperties}
+    >
+      <div className="vg-label">
+        <Image src={game.icon} alt="" fill sizes="120px" loading="eager" className="object-cover" />
+      </div>
+    </motion.div>
+  )
 }
 
-const CURRENT: Game[] = [
-  {
-    name: 'Minecraft',
-    description: 'The game behind the server days',
-    category: 'Sandbox',
-    icon: '/games/minecraft.jpg',
-    modes: ['Skyblock', 'Factions', 'Towny'],
-  },
-  {
-    name: 'Balatro',
-    description: 'Poker hands warped into a roguelike deckbuilder',
-    category: 'Roguelike',
-    icon: '/games/balatro.jpg',
-  },
-  {
-    name: 'Satisfactory',
-    description: 'First-person factory building on an alien planet',
-    category: 'Factory sim',
-    icon: '/games/satisfactory.jpg',
-  },
-  {
-    name: 'The Battle of Polytopia',
-    description: 'Bite-size turn-based strategy on a tiny low-poly world',
-    category: 'Strategy',
-    icon: '/games/polytopia.jpg',
-  },
-]
-
-const RETIRED: Game[] = [
-  {
-    name: 'Clash Royale',
-    description:
-      'Founded Abrupt — the #1 clan in the US for about six months of high school',
-    category: 'Card battler',
-    icon: '/games/clash-royale.jpg',
-  },
-]
-
-function GameCard({ game, muted = false }: { game: Game; muted?: boolean }) {
+function Shelf({ games, playing, onPlay }: { games: Game[]; playing: Game; onPlay: (game: Game) => void }) {
   return (
-    <div
-      className={`flex items-start gap-4 rounded-2xl bg-white/[0.04] border border-white/[0.06] p-4 sm:p-5 transition-colors hover:bg-white/[0.06] ${
-        muted ? 'opacity-80' : ''
-      }`}
-    >
-      <Image
-        src={game.icon}
-        alt=""
-        width={56}
-        height={56}
-        className={`rounded-xl shrink-0 border border-white/10 ${muted ? 'grayscale-[0.35]' : ''}`}
-      />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-3 mb-0.5">
-          <h3 className="text-white font-medium truncate">{game.name}</h3>
-          <span className="text-white/40 text-xs uppercase tracking-widest shrink-0 hidden sm:block">
-            {game.category}
-          </span>
-        </div>
-        <p className="text-white/50 text-sm">{game.description}</p>
-        {game.modes && (
-          <div className="flex flex-wrap gap-1.5 mt-2.5">
-            {game.modes.map((mode) => (
-              <span
-                key={mode}
-                className="text-[10px] uppercase tracking-wider text-white/50 bg-white/[0.06] border border-white/[0.06] rounded-full px-2.5 py-1"
+    <div>
+      <ul className="grid grid-cols-4 items-end gap-3 px-3 sm:gap-8 sm:px-8">
+        {games.map((game) => {
+          const inserted = game.id === playing.id
+          return (
+            <li key={game.id}>
+              <button
+                type="button"
+                aria-pressed={inserted}
+                aria-label={`${game.name}. ${game.category}. ${game.description}`}
+                onClick={() => onPlay(game)}
+                className="vg-slot block w-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-4 focus-visible:ring-offset-black"
               >
-                {mode}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+                <div className="vg-lift">
+                  {inserted ? (
+                    // The gap it left on the shelf.
+                    <div className="aspect-[100/112] rounded-lg border border-dashed border-white/15" />
+                  ) : (
+                    <Cartridge game={game} />
+                  )}
+                </div>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="vg-plank" />
+      <ul aria-hidden className="mt-3 grid grid-cols-4 gap-3 px-3 text-center text-[11px] leading-tight text-white/60 sm:gap-8 sm:px-8 sm:text-xs">
+        {games.map((game) => (
+          <li key={game.id} className={game.id === playing.id ? 'text-white' : ''}>
+            {game.name}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
 
 export default function VideogamesPage() {
-  const [visible, setVisible] = useState(false)
+  const [playing, setPlaying] = useState(CURRENT[0])
+  const tv = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const timer = setTimeout(() => setVisible(true), 100)
-    return () => clearTimeout(timer)
-  }, [])
+  const play = (game: Game) => {
+    if (game.id === playing.id) return
+    setPlaying(game)
+    playSound('whoosh')
+    window.setTimeout(() => playSound('thud'), 380)
+    // From the lower shelf the TV can be out of view, so bring it back.
+    const top = tv.current?.getBoundingClientRect().top ?? 0
+    if (top < 0) {
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      tv.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })
+    }
+  }
 
   return (
-    <div className="min-h-screen flex flex-col items-center font-light relative overflow-x-hidden w-full bg-black">
-      <div className="absolute top-6 left-6 z-10">
-        <Link
-          href="/about"
-          className="flex items-center gap-2 text-white/70 hover:text-white transition-colors duration-300"
-        >
+    <div className="relative flex min-h-screen w-full flex-col items-center overflow-x-hidden bg-black font-light">
+      <div className="absolute left-6 top-6 z-10">
+        <Link href="/about" className="flex items-center gap-2 rounded text-white/70 transition-colors duration-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
           <ArrowLeft size={20} aria-hidden="true" />
           <span className="text-sm tracking-wide">About</span>
         </Link>
       </div>
 
-      <div
-        className={`flex flex-col items-center max-w-2xl w-full px-5 sm:px-8 py-20 transition-all duration-1000 ease-out ${
-          visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-        }`}
-      >
-        <h1 className="text-2xl sm:text-4xl font-bold text-white mb-2 tracking-tight">Videogames</h1>
-        <p className="text-white/50 text-sm mb-10">what i play when i&apos;m not building</p>
+      <main className="flex w-full max-w-3xl flex-col items-center px-4 pb-24 pt-20 sm:px-8">
+        <h1 className="invite-rise mb-2 text-2xl font-bold tracking-tight text-white sm:text-4xl">Videogames</h1>
+        <p className="invite-rise mb-8 text-sm text-white/60" style={{ animationDelay: '80ms' }}>
+          what i play when i&apos;m not building. pick a cartridge
+        </p>
 
-        <div className="w-full space-y-3">
-          {CURRENT.map((game) => (
-            <GameCard key={game.name} game={game} />
-          ))}
+        {/* TV */}
+        <div ref={tv} className="invite-rise w-full max-w-xl scroll-mt-6" style={{ animationDelay: '160ms' }}>
+          <div className="rounded-[28px] border border-white/10 bg-gradient-to-b from-[#2b2b30] to-[#141417] p-4 pb-3 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9)] sm:p-6 sm:pb-4">
+            <div className="vg-screen transition-shadow duration-700" style={{ '--glow': playing.shell } as React.CSSProperties}>
+              <GameScreen game={playing.id} />
+            </div>
+            <div className="mt-3 flex items-center justify-between px-1" aria-hidden>
+              <span className="h-1.5 w-20 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.18)_0_2px,transparent_2px_6px)]" />
+              <span className="size-2 rounded-full bg-red-500 shadow-[0_0_10px_#ef4444]" />
+            </div>
+          </div>
+
+          {/* The game's details, read out when the cartridge changes. */}
+          <div aria-live="polite" className="mx-auto flex min-h-[7.5rem] max-w-md flex-col items-center justify-center py-4 text-center">
+            <p className="text-[11px] uppercase tracking-[0.25em] text-white/50">{playing.category}</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight text-white">{playing.name}</h2>
+            <p className="mt-1 text-sm text-white/65">{playing.description}</p>
+            {playing.modes && (
+              <p className="mt-2 flex flex-wrap justify-center gap-1.5">
+                {playing.modes.map((mode) => (
+                  <span key={mode} className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] uppercase tracking-wider text-white/60">
+                    {mode}
+                  </span>
+                ))}
+              </p>
+            )}
+          </div>
+
+          {/* Console, with the cartridge that's in it. */}
+          <div className="relative mx-auto w-64 sm:w-72" aria-hidden>
+            <div className="mx-auto h-16 w-24 sm:h-[4.5rem] sm:w-28">
+              <Cartridge game={playing} />
+            </div>
+            <div className="relative z-10 h-20 rounded-2xl border border-white/10 bg-gradient-to-b from-[#3a3a41] to-[#1a1a1e] shadow-[0_24px_40px_-14px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.25)]">
+              <div className="mx-auto h-2.5 w-32 rounded-b-md bg-black/80 sm:w-36" />
+              <div className="mt-5 flex items-center justify-between px-6">
+                <span className="flex items-center gap-2">
+                  <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                  <span className="h-2 w-10 rounded-full bg-black/50" />
+                </span>
+                <span className="flex gap-2">
+                  <span className="size-4 rounded-full bg-black/60 ring-1 ring-white/10" />
+                  <span className="size-4 rounded-full bg-black/60 ring-1 ring-white/10" />
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="w-16 h-px bg-white/20 my-10" />
+        <section aria-label="Playing now" className="mt-14 w-full">
+          <Shelf games={CURRENT} playing={playing} onPlay={play} />
+        </section>
 
-        <h2 className="text-xl font-bold text-white mb-1 tracking-tight">The Retired Shelf</h2>
-        <p className="text-white/50 text-sm mb-6">games i don&apos;t play anymore, still worth noting</p>
-
-        <div className="w-full space-y-3">
-          {RETIRED.map((game) => (
-            <GameCard key={game.name} game={game} muted />
-          ))}
+        <h2 className="mb-1 mt-16 text-xl font-bold tracking-tight text-white">The Retired Shelf</h2>
+        <p className="mb-8 text-center text-sm text-white/60">games i don&apos;t play anymore, still worth noting</p>
+        <div className="w-full">
+          <Shelf games={RETIRED} playing={playing} onPlay={play} />
         </div>
-      </div>
+      </main>
     </div>
   )
 }

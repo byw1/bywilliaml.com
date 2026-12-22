@@ -537,18 +537,17 @@ export default function MachineScene({
         position={[-3, 8, 8]}
         angle={0.42}
         penumbra={0.9}
-        intensity={620}
+        intensity={520}
         color="#fff0dc"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0003}
         shadow-normalBias={0.02}
       />
-      <pointLight position={[0, 1.5, 1.8]} intensity={2.2} color="#ffd9a0" />
       <pointLight position={[0, 4.4, 1.6]} intensity={5} color="#ffbf5c" />
       <Environment resolution={128} frames={1} environmentIntensity={0.8}>
         {/* Behind the camera, so the brass facing us has something to reflect. */}
-        <Lightformer intensity={1.1} position={[0, 0.5, 9]} scale={[9, 3, 1]} color="#ffe6c4" />
+        <Lightformer intensity={0.7} position={[0, 0.5, 9]} scale={[9, 3, 1]} color="#ffe6c4" />
         <Lightformer intensity={3} position={[0, 6, 3]} scale={[7, 1.5, 1]} />
         <Lightformer intensity={2.2} position={[-6, 2, 3]} scale={[1.2, 7, 1]} color="#ffd9b0" />
         <Lightformer intensity={1.6} position={[6, 2, 3]} scale={[1.2, 7, 1]} color="#b9ccff" />

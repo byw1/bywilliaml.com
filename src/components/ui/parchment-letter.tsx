@@ -1,7 +1,8 @@
 'use client'
 
 import { Children, cloneElement, isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
-import { SIGNATURE_PATHS } from '@/components/ui/signature-intro'
+import { SIGNATURE_PATHS } from '@/lib/signature'
+import { playSound } from '@/lib/sound'
 
 // Fibrous paper grain: fractal noise, desaturated and tinted warm.
 const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`
@@ -211,6 +212,7 @@ export function ParchmentLetter({ children }: { children: ReactNode }) {
     if (!signed || !g) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let at = 0
+    if (!reduced) playSound('pen')
     for (const path of Array.from(g.querySelectorAll('path'))) {
       const len = path.getTotalLength()
       path.style.strokeDasharray = `${len}`
@@ -275,8 +277,7 @@ export function ParchmentLetter({ children }: { children: ReactNode }) {
           }}
         >
           <div
-            className="relative px-7 pb-8 pt-12 text-[#2b1b0c] sm:px-12 sm:pb-10 sm:pt-14"
-            style={{ fontFamily: "'Caveat', 'Segoe Script', 'Bradley Hand', cursive" }}
+            className="font-hand relative px-7 pb-8 pt-12 text-[#2b1b0c] sm:px-12 sm:pb-10 sm:pt-14"
           >
             <div ref={textRef} className="ink-text">
               {toWords(children)}

@@ -44,6 +44,7 @@ Add a numbered `.sql` file to `db/migrations/`, then run `npm run migrate` **bef
 
 ## Gotchas
 
+- **Always build with `npm run build:cloudflare`.** Its second step, `populateCache`, copies the prerendered pages into the deploy. Without it pages still load, but slower, and the share images fail. A healthy page answers with `x-nextjs-cache: HIT` or `x-opennext-cache: HIT`.
 - **Keep the Worker small.** This one is about 2.7 MB compressed. The limit is 10 MB on the paid plan the account uses, and 3 MB on the free one. `npx wrangler deploy --dry-run` prints the size.
 - **The build-time clock is real**: anything rendered from `new Date()` at build time shows whenever the last build ran, not the current time.
 - **There is no writable disk or long-lived process.** Read files at build time, and keep state in D1. The `/date` rate limit is in memory, so it is approximate.

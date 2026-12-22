@@ -1,11 +1,8 @@
-import type { Metadata } from 'next'
+import { pageMeta } from '@/lib/page-meta'
 
 // The page is a client component, so per-route metadata lives here in the
 // segment layout — a server module regardless of what its page does.
-export const metadata: Metadata = {
-  title: 'Blackjack — William Lee',
-  description: 'A little blackjack while the projects page is under construction.',
-}
+export const metadata = pageMeta('Blackjack', "A quick hand of blackjack, on the house.", '/blackjack')
 
 export default function BlackjackLayout({
   children,

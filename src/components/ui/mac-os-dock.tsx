@@ -1,277 +1,189 @@
-'use client';
+'use client'
 
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+import { playSound } from '@/lib/sound'
 
-interface DockApp {
-  id: string;
-  name: string;
-  icon: React.ReactNode;
+export interface DockApp {
+  id: string
+  name: string
+  icon: ReactNode
+  /** Renders the icon as a real link that opens in a new tab. */
+  href?: string
 }
 
 interface MacOSDockProps {
-  apps: DockApp[];
-  onAppClick: (appId: string) => void;
-  openApps?: string[];
-  className?: string;
+  apps: DockApp[]
+  /** Called for apps without an href. */
+  onAppClick?: (appId: string) => void
+  className?: string
 }
 
-const MacOSDock: React.FC<MacOSDockProps> = ({
-  apps,
-  onAppClick,
-  openApps = [],
-  className = '',
-}) => {
-  const baseIconSize = 50;
-  const maxScale = 1.7;
-  const effectWidth = 240;
-  const minScale = 1.0;
-  const baseSpacing = 4;
+const ICON = 50
+const GAP = 4
+const PADDING = 8
+const MAX_SCALE = 1.7
+/** Width of the magnified area around the pointer, in px. */
+const REACH = 240
+/** Higher settles faster. Applied against real elapsed time, so 60 and 120 Hz screens match. */
+const SPEED = 16
 
-  const computeRestPositions = (size: number, spacing: number, count: number) => {
-    return Array.from({ length: count }, (_, i) => i * (size + spacing) + size / 2);
-  };
+const restX = (index: number) => index * (ICON + GAP)
+const restWidth = (count: number) => count * (ICON + GAP) - GAP
 
-  const [mouseX, setMouseX] = useState<number | null>(null);
-  const [currentScales, setCurrentScales] = useState<number[]>(() => apps.map(() => 1));
-  const [currentPositions, setCurrentPositions] = useState<number[]>(() =>
-    computeRestPositions(baseIconSize, baseSpacing, apps.length),
-  );
-  const dockRef = useRef<HTMLDivElement>(null);
-  const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const animationFrameRef = useRef<number | undefined>(undefined);
-  const lastMouseMoveTime = useRef<number>(0);
+/** Cosine falloff: full size under the pointer, resting size at the edge of its reach. */
+function magnify(distance: number) {
+  const d = Math.abs(distance)
+  if (d >= REACH / 2) return 1
+  return 1 + ((1 + Math.cos((d / (REACH / 2)) * Math.PI)) / 2) * (MAX_SCALE - 1)
+}
 
-  const calculateTargetMagnification = useCallback(
-    (mousePosition: number | null) => {
-      if (mousePosition === null) {
-        return apps.map(() => minScale);
-      }
+/**
+ * A macOS-style dock. The magnification is written straight to the DOM from one
+ * animation frame loop, so moving the pointer never re-renders React, and the
+ * loop stops as soon as the icons settle. Focusing an icon with the keyboard
+ * magnifies it the same way. Touch and reduced motion keep the dock still.
+ */
+export default function MacOSDock({ apps, onAppClick, className }: MacOSDockProps) {
+  const dockRef = useRef<HTMLElement>(null)
+  const itemRefs = useRef<(HTMLElement | null)[]>([])
+  const scales = useRef<number[]>([])
+  /** Pointer position along the resting dock, or null when nothing is hovered. */
+  const pointer = useRef<number | null>(null)
+  const frame = useRef<number | null>(null)
+  const last = useRef(0)
+  const count = apps.length
 
-      return apps.map((_, index) => {
-        const normalIconCenter = index * (baseIconSize + baseSpacing) + baseIconSize / 2;
-        const minX = mousePosition - effectWidth / 2;
-        const maxX = mousePosition + effectWidth / 2;
+  const start = useCallback(() => {
+    if (frame.current !== null) return
+    last.current = performance.now()
 
-        if (normalIconCenter < minX || normalIconCenter > maxX) {
-          return minScale;
+    const tick = (now: number) => {
+      const blend = 1 - Math.exp((-SPEED * Math.min(50, now - last.current)) / 1000)
+      last.current = now
+      let settled = true
+      let x = 0
+      for (let i = 0; i < count; i++) {
+        const target = pointer.current === null ? 1 : magnify(restX(i) + ICON / 2 - pointer.current)
+        const current = scales.current[i] ?? 1
+        let next = current + (target - current) * blend
+        if (Math.abs(target - next) < 0.002) next = target
+        else settled = false
+        scales.current[i] = next
+
+        const el = itemRefs.current[i]
+        if (el) {
+          el.style.transform = `translateX(${x.toFixed(2)}px) scale(${next.toFixed(4)})`
+          el.style.setProperty('--scale', next.toFixed(4))
+          el.style.zIndex = String(Math.round(next * 10))
         }
-
-        const theta = ((normalIconCenter - minX) / effectWidth) * 2 * Math.PI;
-        const cappedTheta = Math.min(Math.max(theta, 0), 2 * Math.PI);
-        const scaleFactor = (1 - Math.cos(cappedTheta)) / 2;
-
-        return minScale + scaleFactor * (maxScale - minScale);
-      });
-    },
-    [apps, baseIconSize, baseSpacing, effectWidth, maxScale, minScale],
-  );
-
-  const calculatePositions = useCallback(
-    (scales: number[]) => {
-      let currentX = 0;
-
-      return scales.map((scale) => {
-        const scaledWidth = baseIconSize * scale;
-        const centerX = currentX + scaledWidth / 2;
-        currentX += scaledWidth + baseSpacing;
-        return centerX;
-      });
-    },
-    [baseIconSize, baseSpacing],
-  );
-
-  const animateToTarget = useCallback(() => {
-    const targetScales = calculateTargetMagnification(mouseX);
-    const targetPositions = calculatePositions(targetScales);
-    const lerpFactor = mouseX !== null ? 0.2 : 0.22;
-
-    setCurrentScales((prevScales) => {
-      return prevScales.map((currentScale, index) => {
-        const diff = targetScales[index] - currentScale;
-        if (Math.abs(diff) < 0.005) return targetScales[index];
-        return currentScale + diff * lerpFactor;
-      });
-    });
-
-    setCurrentPositions((prevPositions) => {
-      return prevPositions.map((currentPos, index) => {
-        const diff = targetPositions[index] - currentPos;
-        if (Math.abs(diff) < 0.5) return targetPositions[index];
-        return currentPos + diff * lerpFactor;
-      });
-    });
-
-    const scalesNeedUpdate = currentScales.some(
-      (scale, index) => Math.abs(scale - targetScales[index]) > 0.005,
-    );
-    const positionsNeedUpdate = currentPositions.some(
-      (pos, index) => Math.abs(pos - targetPositions[index]) > 0.5,
-    );
-
-    if (scalesNeedUpdate || positionsNeedUpdate || mouseX !== null) {
-      animationFrameRef.current = requestAnimationFrame(animateToTarget);
+        x += ICON * next + GAP
+      }
+      if (dockRef.current) dockRef.current.style.width = `${(x - GAP + PADDING * 2 + 2).toFixed(2)}px`
+      frame.current = settled ? null : requestAnimationFrame(tick)
     }
-  }, [mouseX, calculateTargetMagnification, calculatePositions, currentScales, currentPositions]);
+    frame.current = requestAnimationFrame(tick)
+  }, [count])
 
-  useEffect(() => {
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-    }
-    animationFrameRef.current = requestAnimationFrame(animateToTarget);
-
-    return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, [animateToTarget]);
-
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent) => {
-      const now = performance.now();
-
-      if (now - lastMouseMoveTime.current < 16) {
-        return;
-      }
-
-      lastMouseMoveTime.current = now;
-
-      if (dockRef.current) {
-        const rect = dockRef.current.getBoundingClientRect();
-        const padding = Math.max(8, baseIconSize * 0.12);
-        setMouseX(e.clientX - rect.left - padding);
-      }
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current)
+      frame.current = null
     },
-    [baseIconSize],
-  );
+    [],
+  )
 
-  const handleMouseLeave = useCallback(() => {
-    setMouseX(null);
-  }, []);
+  const aim = (position: number | null) => {
+    if (position !== null && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    pointer.current = position
+    start()
+  }
 
-  const createBounceAnimation = (element: HTMLElement) => {
-    const bounceHeight = Math.max(-8, -baseIconSize * 0.15);
-    element.style.transition = 'transform 0.2s ease-out';
-    element.style.transform = `translateY(${bounceHeight}px)`;
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') return
+    const r = e.currentTarget.getBoundingClientRect()
+    // The dock grows from its middle, so measure from there: that point never moves.
+    aim(e.clientX - (r.left + r.width / 2) + restWidth(count) / 2)
+  }
 
-    setTimeout(() => {
-      element.style.transform = 'translateY(0px)';
-    }, 200);
-  };
-
-  const handleAppClick = (appId: string, index: number) => {
-    if (iconRefs.current[index]) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if (typeof window !== 'undefined' && (window as any).gsap) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const gsap = (window as any).gsap;
-        const bounceHeight = currentScales[index] > 1.3 ? -baseIconSize * 0.2 : -baseIconSize * 0.15;
-
-        gsap.to(iconRefs.current[index], {
-          y: bounceHeight,
-          duration: 0.2,
-          ease: 'power2.out',
-          yoyo: true,
-          repeat: 1,
-          transformOrigin: 'bottom center',
-        });
-      } else {
-        createBounceAnimation(iconRefs.current[index]!);
-      }
+  const press = (e: React.MouseEvent<HTMLElement>, app: DockApp) => {
+    playSound('click')
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      e.currentTarget.firstElementChild?.animate(
+        [{ transform: 'none' }, { transform: 'translateY(-9px)' }, { transform: 'none' }],
+        { duration: 380, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)' },
+      )
     }
-
-    onAppClick(appId);
-  };
-
-  const contentWidth =
-    currentPositions.length > 0
-      ? Math.max(
-          ...currentPositions.map((pos, index) => pos + (baseIconSize * currentScales[index]) / 2),
-        )
-      : apps.length * (baseIconSize + baseSpacing) - baseSpacing;
-
-  const padding = Math.max(8, baseIconSize * 0.12);
+    if (!app.href) onAppClick?.(app.id)
+  }
 
   return (
-    <div
+    <nav
       ref={dockRef}
-      className={`backdrop-blur-md ${className}`}
+      aria-label="Social links"
+      onPointerMove={onPointerMove}
+      onPointerLeave={() => aim(null)}
+      className={cn('rounded-[20px] border border-white/15 bg-[rgba(45,45,45,0.75)] backdrop-blur-md', className)}
       style={{
-        width: `${contentWidth + padding * 2}px`,
-        background: 'rgba(45, 45, 45, 0.75)',
-        borderRadius: `${Math.max(12, baseIconSize * 0.4)}px`,
-        border: '1px solid rgba(255, 255, 255, 0.15)',
-        boxShadow: `
-          0 ${Math.max(4, baseIconSize * 0.1)}px ${Math.max(16, baseIconSize * 0.4)}px rgba(0, 0, 0, 0.4),
-          0 ${Math.max(2, baseIconSize * 0.05)}px ${Math.max(8, baseIconSize * 0.2)}px rgba(0, 0, 0, 0.3),
-          inset 0 1px 0 rgba(255, 255, 255, 0.15),
-          inset 0 -1px 0 rgba(0, 0, 0, 0.2)
-        `,
-        padding: `${padding}px`,
+        width: restWidth(count) + PADDING * 2 + 2,
+        padding: PADDING,
+        boxShadow:
+          '0 5px 20px rgba(0,0,0,0.4), 0 2px 10px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -1px 0 rgba(0,0,0,0.2)',
       }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
     >
-      <div
-        className="relative"
-        style={{
-          height: `${baseIconSize}px`,
-          width: '100%',
-        }}
-      >
-        {apps.map((app, index) => {
-          const scale = currentScales[index];
-          const position = currentPositions[index] || 0;
-          const scaledSize = baseIconSize * scale;
-
-          return (
-            <div
-              key={app.id}
-              ref={(el) => { iconRefs.current[index] = el; }}
-              className="absolute cursor-pointer flex flex-col items-center justify-end"
-              title={app.name}
-              onClick={() => handleAppClick(app.id, index)}
-              style={{
-                left: `${position - scaledSize / 2}px`,
-                bottom: '0px',
-                width: `${scaledSize}px`,
-                height: `${scaledSize}px`,
-                transformOrigin: 'bottom center',
-                zIndex: Math.round(scale * 10),
-              }}
-            >
-              <div
-                style={{
-                  width: `${scaledSize}px`,
-                  height: `${scaledSize}px`,
-                  filter: `drop-shadow(0 ${scale > 1.2 ? Math.max(2, baseIconSize * 0.05) : Math.max(1, baseIconSize * 0.03)}px ${scale > 1.2 ? Math.max(4, baseIconSize * 0.1) : Math.max(2, baseIconSize * 0.06)}px rgba(0,0,0,${0.2 + (scale - 1) * 0.15}))`,
-                }}
+      <div className="relative" style={{ height: ICON }}>
+        {apps.map((app, i) => {
+          const shared = {
+            className:
+              'group/dock absolute bottom-0 left-0 block origin-bottom-left cursor-pointer rounded-[22%] outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black',
+            style: { width: ICON, height: ICON, transform: `translateX(${restX(i)}px)` },
+            onClick: (e: React.MouseEvent<HTMLElement>) => press(e, app),
+            onFocus: (e: React.FocusEvent<HTMLElement>) => {
+              if (e.currentTarget.matches(':focus-visible')) aim(restX(i) + ICON / 2)
+            },
+            onBlur: () => aim(null),
+          }
+          const inner = (
+            <>
+              <span className="block size-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.25)]">{app.icon}</span>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute bottom-full left-1/2 mb-2 origin-bottom whitespace-nowrap rounded-md border border-white/10 bg-[#1c1c1f] px-2 py-1 text-xs text-white opacity-0 transition-opacity duration-200 group-focus-visible/dock:opacity-100 [@media(hover:hover)]:group-hover/dock:opacity-100"
+                style={{ transform: 'translateX(-50%) scale(calc(1 / var(--scale, 1)))' }}
               >
-                {app.icon}
-              </div>
-
-              {openApps.includes(app.id) && (
-                <div
-                  className="absolute"
-                  style={{
-                    bottom: `${Math.max(-2, -baseIconSize * 0.05)}px`,
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    width: `${Math.max(3, baseIconSize * 0.06)}px`,
-                    height: `${Math.max(3, baseIconSize * 0.06)}px`,
-                    borderRadius: '50%',
-                    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-                    boxShadow: '0 0 4px rgba(0, 0, 0, 0.3)',
-                  }}
-                />
-              )}
-            </div>
-          );
+                {app.name}
+              </span>
+            </>
+          )
+          return app.href ? (
+            <a
+              key={app.id}
+              ref={(el) => {
+                itemRefs.current[i] = el
+              }}
+              href={app.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${app.name} (opens in a new tab)`}
+              {...shared}
+            >
+              {inner}
+            </a>
+          ) : (
+            <button
+              key={app.id}
+              ref={(el) => {
+                itemRefs.current[i] = el
+              }}
+              type="button"
+              aria-label={app.name}
+              {...shared}
+            >
+              {inner}
+            </button>
+          )
         })}
       </div>
-    </div>
-  );
-};
-
-export default MacOSDock;
-export type { DockApp };
+    </nav>
+  )
+}

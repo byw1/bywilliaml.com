@@ -1,9 +1,6 @@
-import type { Metadata } from 'next'
+import { pageMeta } from '@/lib/page-meta'
 
-export const metadata: Metadata = {
-  title: 'Projects — William L',
-  description: "Side projects I'm building.",
-}
+export const metadata = pageMeta('Projects', "Side projects I'm building.", '/projects')
 
 export default function ProjectsLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return children

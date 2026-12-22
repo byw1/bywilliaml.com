@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;500;600;700&family=Caveat:wght@400;500;600;700&family=Fuzzy+Bubbles:wght@400;700&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -9,14 +8,16 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--font-poppins), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* William's handwriting: the About letter and signatures. */
+  --font-hand: var(--font-caveat), 'Segoe Script', 'Bradley Hand', cursive;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Poppins', Arial, Helvetica, sans-serif;
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
 }
 
 /* PerspectiveBook: a light sweep across the cover on hover. */
@@ -79,20 +80,19 @@ body {
   }
 }
 
-/* Scoped to this animation rather than a blanket rule, so existing pages keep
-   their current behaviour until they're audited too. */
+/* Reduce motion, for the whole site: every CSS animation and transition jumps
+   to its end state. framer-motion follows the same setting in motion-settings.tsx.
+   Canvas and requestAnimationFrame code has to check it itself. */
 @media (prefers-reduced-motion: reduce) {
-  [style*="project-card-in"] {
-    animation: none !important;
-  }
-}
-
-@keyframes moveBackground {
-  from {
-    background-position: 0% 0%;
-  }
-  to {
-    background-position: 0% -1000%;
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

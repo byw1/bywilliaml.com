@@ -4,8 +4,6 @@ import { AboutLetter } from '@/components/about/letter'
 import { AboutTiles } from '@/components/about/tiles'
 import { Bookshelf } from '@/components/about/bookshelf'
 import { FavoriteFolders } from '@/components/about/favorite-folders'
-import { RecordPlayer } from '@/components/about/record-player'
-import { TRACKS } from '@/components/about/recordings'
 import { SubscribeCard } from '@/components/ui/subscribe-card'
 import { RoomPortal } from '@/components/setup/room-portal'
 import '@/components/about/about.css'
@@ -57,14 +55,6 @@ export default function AboutPage() {
 
         <h2 className="mb-6 text-center text-2xl font-bold tracking-tight text-white lg:text-3xl">Favorite Books</h2>
         <Bookshelf />
-
-        {TRACKS.length > 0 && (
-          <>
-            <Divider className="my-10 lg:my-16" />
-            <h2 className="mb-6 text-center text-2xl font-bold tracking-tight text-white lg:text-3xl">Record Player</h2>
-            <RecordPlayer tracks={TRACKS} />
-          </>
-        )}
 
         <Divider className="my-10 lg:my-16" />
 

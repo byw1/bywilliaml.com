@@ -1,8 +1,6 @@
 'use client'
 
-import { Children, cloneElement, isValidElement, useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
-import { LetterPlayer } from '@/components/about/letter-player'
-import type { Recording } from '@/components/about/recordings'
+import { Children, cloneElement, isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { SIGNATURE_PATHS } from '@/lib/signature'
 import { playSound } from '@/lib/sound'
 
@@ -79,17 +77,13 @@ const READING_LINE = 0.86
  * scrolls into view. A pen then inks the words down to the reading line and
  * carries on as you scroll, and signs once it reaches the end. Words that
  * aren't inked yet show as a faint impression, so the text is always there.
- * With a `recording`, a play button reads the letter aloud and the pen keeps
- * up with the voice.
  */
-export function ParchmentLetter({ children, recording }: { children: ReactNode; recording?: Recording | null }) {
+export function ParchmentLetter({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const tiltRef = useRef<HTMLDivElement>(null)
   const sigRef = useRef<SVGGElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
   const penRef = useRef<HTMLDivElement>(null)
-  const spoken = useRef(0)
-  const wakePen = useRef<() => void>(() => {})
   const [open, setOpen] = useState(false)
   const [signed, setSigned] = useState(false)
 
@@ -111,11 +105,6 @@ export function ParchmentLetter({ children, recording }: { children: ReactNode; 
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [])
-
-  const onSpoken = useCallback((count: number) => {
-    spoken.current = count
-    wakePen.current()
   }, [])
 
   // Ink the words. The loop only runs while the pen is behind the reading line.
@@ -163,7 +152,7 @@ export function ParchmentLetter({ children, recording }: { children: ReactNode; 
       const line = ((window.innerHeight * READING_LINE - r.top) / r.height) * paper.offsetHeight
       let i = Math.floor(written)
       while (i < spots.length && spots[i].y < line) i++
-      return Math.max(i, spoken.current)
+      return i
     }
 
     const step = (now: number) => {
@@ -196,8 +185,6 @@ export function ParchmentLetter({ children, recording }: { children: ReactNode; 
     const wake = () => {
       if (ready && !raf) raf = requestAnimationFrame(step)
     }
-
-    wakePen.current = wake
 
     const resize = new ResizeObserver(() => {
       measure()
@@ -292,8 +279,6 @@ export function ParchmentLetter({ children, recording }: { children: ReactNode; 
           <div
             className="font-hand relative px-7 pb-8 pt-12 text-[#2b1b0c] sm:px-12 sm:pb-10 sm:pt-14"
           >
-            {recording && <LetterPlayer recording={recording} textRef={textRef} onSpoken={onSpoken} />}
-
             <div ref={textRef} className="ink-text">
               {toWords(children)}
             </div>

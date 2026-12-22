@@ -3,7 +3,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import { startScene, type SceneName } from '@/lib/ambience'
-import { useNowPlaying } from '@/lib/now-playing'
 import { audio, useSoundOn } from '@/lib/sound'
 import { isSilent } from './sound-toggle'
 
@@ -31,13 +30,12 @@ function onVisibility(notify: () => void) {
   return () => document.removeEventListener('visibilitychange', notify)
 }
 
-/** Background sound for the current page. Quiet in a hidden tab, and while the letter or a record plays. */
+/** Background sound for the current page. Quiet in a hidden tab. */
 export function Ambience() {
   const on = useSoundOn()
   const visible = useSyncExternalStore(onVisibility, () => !document.hidden, () => false)
-  const busy = useNowPlaying() !== null
   const scene = sceneFor(usePathname())
-  const playing = on && visible && !busy ? scene : null
+  const playing = on && visible ? scene : null
 
   useEffect(() => (playing ? startScene(playing) : undefined), [playing])
 

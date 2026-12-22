@@ -13,7 +13,7 @@ Production runs on [Railway](https://railway.com). This file describes that setu
 ## Things the config actually does
 
 - `next.config.ts` sets `output: "standalone"`, but the start command is `next start` — Next logs a warning about the mismatch on every boot and serves fine anyway. If you containerize, use the standalone output properly: `CMD ["node", ".next/standalone/server.js"]`. If you stay on `next start`, you can delete the `output` line.
-- `next.config.ts` holds the redirects (`/blog` → the Substack archive, `/coming-soon` → `/blackjack`) and the image-host allowlist. `remotePatterns` currently whitelists `avatars.githubusercontent.com` (homepage + About avatar) and `images.unsplash.com` (About polaroids). The optimized-image routes on `/` and `/about` break for any host not listed there — add your own domains when you swap the content.
+- `next.config.ts` holds the redirects (`/blog` → the Substack archive, `/coming-soon` → `/blackjack`) and the image-host allowlist. `remotePatterns` currently whitelists `avatars.githubusercontent.com` (homepage avatar). The optimized-image route on `/` breaks for any host not listed there — add your own domains when you swap the content.
 - Every route except the scheduling ones is statically prerendered at build time. `/meet`, `/meet/[slug]`, `/meet/booked/[id]`, `/admin` and everything under `/api` are `force-dynamic`, so they render per request and never get cached with someone else's availability.
 - Database migrations in `db/migrations/` run automatically the first time `/admin` is loaded after a deploy, and are idempotent. `npm run migrate` applies them from the command line against `$DATABASE_URL`.
 

@@ -1,6 +1,5 @@
 'use client'
 
-import { GlassFilter } from '@/components/ui/liquid-glass'
 import MacOSDock, { type DockApp } from '@/components/ui/mac-os-dock'
 import { IdentityBar } from '@/components/ui/identity-bar'
 import { SignatureIntro } from '@/components/ui/signature-intro'
@@ -71,7 +70,6 @@ export default function LinksPage() {
   return (
     <main className="relative min-h-screen w-full select-none bg-black">
       <SignatureIntro />
-      <GlassFilter />
       <VerticalImageStack cards={linkCards} />
 
       <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-[440px]">

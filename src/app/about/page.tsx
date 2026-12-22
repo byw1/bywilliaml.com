@@ -4,6 +4,9 @@ import { AboutLetter } from '@/components/about/letter'
 import { AboutTiles } from '@/components/about/tiles'
 import { Bookshelf } from '@/components/about/bookshelf'
 import { FavoriteFolders } from '@/components/about/favorite-folders'
+import { RecordPlayer } from '@/components/about/record-player'
+import { TRACKS } from '@/components/about/recordings'
+import { SubscribeCard } from '@/components/ui/subscribe-card'
 import { RoomPortal } from '@/components/setup/room-portal'
 import '@/components/about/about.css'
 
@@ -34,8 +37,14 @@ export default function AboutPage() {
           <div className="min-w-0">
             <AboutLetter />
           </div>
+          {/* Right after the letter on phones; under both columns on desktop. */}
+          <SubscribeCard
+            className="mt-8 lg:col-span-2 lg:row-start-2 lg:mx-auto lg:mt-10 lg:w-full lg:max-w-2xl"
+            title="Want the longer version?"
+            text="I write about it on Substack. Subscribe and new posts come to your inbox."
+          />
           <Divider className="my-10 lg:hidden" />
-          <div className="min-w-0 lg:py-6">
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:py-6">
             <RoomPortal />
             <Divider className="my-10 lg:hidden" />
             <div className="mx-auto max-w-lg lg:mt-3 lg:max-w-none">
@@ -48,6 +57,14 @@ export default function AboutPage() {
 
         <h2 className="mb-6 text-center text-2xl font-bold tracking-tight text-white lg:text-3xl">Favorite Books</h2>
         <Bookshelf />
+
+        {TRACKS.length > 0 && (
+          <>
+            <Divider className="my-10 lg:my-16" />
+            <h2 className="mb-6 text-center text-2xl font-bold tracking-tight text-white lg:text-3xl">Record Player</h2>
+            <RecordPlayer tracks={TRACKS} />
+          </>
+        )}
 
         <Divider className="my-10 lg:my-16" />
 

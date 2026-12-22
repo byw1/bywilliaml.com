@@ -42,7 +42,7 @@ export function SubscribeCard({ title, text, className }: SubscribeCardProps) {
           autoComplete="email"
           placeholder="you@example.com"
           aria-label="Your email"
-          className="h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-black/40 px-5 text-base text-white placeholder:text-white/40 focus-visible:border-[#ff6719]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6719]/40"
+          className="h-12 w-full min-w-0 shrink-0 rounded-full sm:w-auto sm:flex-1 sm:shrink border border-white/10 bg-black/40 px-5 text-base text-white placeholder:text-white/40 focus-visible:border-[#ff6719]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6719]/40"
         />
         <button
           type="submit"

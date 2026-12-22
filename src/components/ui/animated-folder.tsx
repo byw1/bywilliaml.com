@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
+import { ArrowUpRight } from 'lucide-react'
 
-interface FolderItem {
+export interface FolderItem {
   id: string
   title: string
   color: string
@@ -15,8 +16,14 @@ interface AnimatedFolderProps {
   title: string
   items: FolderItem[]
   folderColor?: string
-  href?: string
+  href: string
   className?: string
+  /** Its covers are out on the desk. */
+  burst: boolean
+  /** The covers are out or still flying home, so the folder shows no papers. */
+  emptied: boolean
+  onToggle: () => void
+  folderRef?: (el: HTMLDivElement | null) => void
 }
 
 const EASE_SMOOTH = 'cubic-bezier(0.22, 1, 0.36, 1)'
@@ -27,7 +34,9 @@ const EASE_SPRING = 'cubic-bezier(0.34, 1.4, 0.64, 1)'
  * attached tab, three documents stacked at real depths between the panels,
  * and a shorter front panel hinged at its bottom edge. At rest the papers
  * peek over the front lip; on hover/focus the folder tips toward the viewer,
- * the front swings open on its hinge, and the papers rise and fan out.
+ * the front swings open on its hinge, and the papers rise and fan out. Touch
+ * screens have no hover, so there it does that on scrolling into view.
+ * Pressing it calls `onToggle`; the link below the title leaves the page.
  */
 export function AnimatedFolder({
   title,
@@ -35,8 +44,23 @@ export function AnimatedFolder({
   folderColor = '#f59e0b',
   href,
   className = '',
+  burst,
+  emptied,
+  onToggle,
+  folderRef,
 }: AnimatedFolderProps) {
-  const [open, setOpen] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const [peek, setPeek] = useState(false)
+  const open = peek || burst
+  const external = href.startsWith('http')
+
+  useEffect(() => {
+    const el = cardRef.current
+    if (!el || window.matchMedia('(hover: hover)').matches) return
+    const io = new IntersectionObserver(([e]) => setPeek(e.isIntersecting), { threshold: 0.9 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
   const dark = `color-mix(in srgb, ${folderColor} 55%, #000)`
   const mid = `color-mix(in srgb, ${folderColor} 78%, #000)`
@@ -61,12 +85,15 @@ export function AnimatedFolder({
 
   return (
     <div
-      className={`relative flex flex-col items-center justify-center p-6 rounded-2xl ${href ? 'cursor-pointer' : 'cursor-default'} bg-white/[0.03] border border-white/[0.06] transition-colors duration-500 hover:border-white/10 group ${className}`}
-      style={{ minWidth: '160px', minHeight: '220px' }}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
+      ref={cardRef}
+      className={`folder relative flex flex-col items-center justify-center p-6 rounded-2xl bg-white/[0.03] border border-white/[0.06] transition-colors duration-500 hover:border-white/10 group ${className}`}
+      style={{ minWidth: '160px', minHeight: '240px' }}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') setPeek(true)
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse') setPeek(false)
+      }}
     >
       {/* Colored wash behind the folder */}
       <div
@@ -96,6 +123,7 @@ export function AnimatedFolder({
 
         {/* The folder itself — one 3-D object */}
         <div
+          ref={folderRef}
           className="relative"
           style={{
             width: '100px',
@@ -158,6 +186,7 @@ export function AnimatedFolder({
                   ? '0 14px 28px rgba(0,0,0,0.55)'
                   : '0 2px 6px rgba(0,0,0,0.4)',
                 zIndex: 5 + i,
+                opacity: emptied ? 0 : 1,
               }}
             >
               {item.image && (
@@ -218,24 +247,34 @@ export function AnimatedFolder({
       </div>
 
       <h3
-        className="text-sm font-semibold text-white mt-2 transition-transform duration-300"
+        className="text-center text-sm font-semibold text-white mt-2 transition-transform duration-300"
         style={{ transform: open ? 'translateY(2px)' : 'translateY(0)' }}
       >
         {title}
       </h3>
 
-      {href && (
-        <a
-          href={href}
-          target={href.startsWith('http') ? '_blank' : undefined}
-          rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
-          aria-label={
-            href.startsWith('http') ? `${title} — opens in a new tab` : title
-          }
-          className="absolute inset-0 z-40 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-          onClick={(e) => e.stopPropagation()}
-        />
-      )}
+      <button
+        type="button"
+        aria-expanded={burst}
+        aria-label={`${title} folder`}
+        onClick={onToggle}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(':focus-visible')) setPeek(true)
+        }}
+        onBlur={() => setPeek(false)}
+        className="absolute inset-0 z-40 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+      />
+
+      <a
+        href={href}
+        target={external ? '_blank' : undefined}
+        rel={external ? 'noopener noreferrer' : undefined}
+        aria-label={external ? `See all ${title}, opens in a new tab` : `See all ${title}`}
+        className="relative z-[41] mt-1 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      >
+        see all
+        <ArrowUpRight size={13} aria-hidden="true" />
+      </a>
     </div>
   )
 }

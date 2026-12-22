@@ -13,15 +13,15 @@ It's open source under the [MIT license](LICENSE): fork it, gut the content, and
 - **`/projects`** — side projects, behind the homepage's Projects card. `/builds` 301s here.
 - **`/charades`** — the landing page for Charades: Make Your Own Decks (the iPhone party game, source at [byw1/Deckhead](https://github.com/byw1/Deckhead)). A 3-D Dex built from three.js primitives with real deck cards floating around him, a playable tilt demo, the deck wall and the app's own type and colours. `/charades/privacy` is the App Store privacy policy, and `/charades/decks` hands out the Claude skill and runs a deck maker that turns any AI's JSON into a QR code and a `.charades` file, entirely in the browser.
 - **`/imposter`** — the landing page for Imposter, Charades' sibling (the hidden-word party game, source at [byw1/imposter](https://github.com/byw1/imposter)). Shade, the red sticker mascot drawn from the app's own face data, a playable pass-the-phone round (peek, clues, vote, the steal), the topic wall and the app's lime/red/blue palette. `/imposter/privacy` is the App Store privacy policy.
-- **`/blackjack`** — a complete single-deck blackjack game (dealer AI, betting, confetti). It used to sit behind the "Projects" card and still lives at its own URL.
-- **`404`** — a playable emoji slot machine with coins, a bet slider, and a jackpot screen flash. Try any bad URL.
+- **`/blackjack`** — a complete single-deck blackjack game on a 3D table: cards deal and flip, chips slide and stack. Rules live in `src/lib/blackjack`, drawing in `src/components/blackjack`.
+- **`404`** — a playable 3D slot machine with a lever, turning drums and coins that pour out. Try any bad URL. `not-found.tsx` stays tiny because Next bundles its imports into every page; the machine loads through `src/components/slots/slot-loader.tsx`.
 - **`/meet`** — a self-hosted Calendly. Public booking links (`/meet/personal`, `/meet/work`) that write to different calendars — Gmail and Zoho — while checking **all** connected calendars for conflicts, so the two can never collide. Every booking gets a Google Meet link, including the Zoho-hosted ones. See [`SCHEDULING.md`](SCHEDULING.md).
 - **`/admin`** — Google sign-in behind an email allowlist; connect calendar accounts, choose which ones block time, and edit each link's hours.
 - **`/blog`** — 301s to [the Substack](https://bywilliaml.substack.com/archive).
 
 Sound effects are synthesised in `src/lib/sound.ts` (no audio files) and stay off until the visitor presses the toggle in the corner. Call `playSound('click')` from any component; it does nothing while sound is off.
 
-Animation details worth stealing: the newer components (project cards, book carousel) write transforms to the DOM as CSS custom properties inside a single `requestAnimationFrame` — no React state on pointer move — and honor `prefers-reduced-motion`. "Random" visuals that render on the server (confetti trajectories, slot reels) derive from a seeded PRNG (`mulberry32` in `src/lib/utils.ts`) so hydration never mismatches.
+Animation details worth stealing: the newer components (project cards, book carousel) write transforms to the DOM as CSS custom properties inside a single `requestAnimationFrame` — no React state on pointer move — and honor `prefers-reduced-motion`.
 
 ## Run it
 
@@ -57,7 +57,7 @@ All content is plain TypeScript data at the top of each page — there's no CMS 
 | `src/app/charades/privacy/page.tsx` | The Charades privacy policy; keep it in step with `PRIVACY.md` in byw1/Deckhead |
 | `public/charades/charades-deck-maker.zip` | The Claude skill, zipped from `skill/charades-deck-maker` in byw1/Deckhead |
 | `src/app/youtube-channels/page.tsx` | The channel list (avatars live in `public/youtube/`) |
-| `src/app/videogames/page.tsx` | The games list |
+| `src/app/videogames/page.tsx` | Cartridges, a console and a TV that plays the one you pick |
 | `src/app/globals.css` | The black/white palette and shared animations |
 | `/admin` (not a file) | Booking links, hours, and which calendars block time |
 | `next.config.ts` | Redirects and the image-host allowlist (`remotePatterns`) — add your own image domains here |

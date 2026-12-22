@@ -23,6 +23,8 @@ export interface Project {
   /** Square app icon. Falls back to a monogram. */
   icon?: string
   tags?: string[]
+  /** A 1280 by 620 screenshot, shown when the card opens. */
+  preview?: string
 }
 
 const TILT_LIMIT = 10
@@ -35,7 +37,16 @@ const TILT_LIMIT = 10
  * around the border. Pointer work writes CSS variables inside one rAF — no
  * React renders while moving.
  */
-export function ProjectCard({ project, index }: { project: Project; index: number }) {
+export function ProjectCard({
+  project,
+  index,
+  onOpen,
+}: {
+  project: Project
+  index: number
+  /** Opens the preview. Without it, or on a modified click, the card is a plain link. */
+  onOpen?: (card: HTMLElement) => void
+}) {
   const tiltRef = useRef<HTMLDivElement>(null)
   const frame = useRef<number | null>(null)
   const reduced = useRef(false)
@@ -79,9 +90,15 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
     [setVars],
   )
 
+  const preloaded = useRef(false)
   const onEnter = useCallback(() => {
     if (!reduced.current) setVars({ '--on': '1' })
-  }, [setVars])
+    // Fetch the screenshot on the way to the click, not on page load.
+    if (project.preview && !preloaded.current) {
+      preloaded.current = true
+      new window.Image().src = project.preview
+    }
+  }, [setVars, project.preview])
 
   const onLeave = useCallback(
     () => setVars({ '--rx': '0deg', '--ry': '0deg', '--gx': '50%', '--gy': '35%', '--on': '0' }),
@@ -241,6 +258,11 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
     animation: `project-card-in 700ms cubic-bezier(0.22, 1, 0.36, 1) ${index * 90}ms both`,
   }
   const handlers = { onPointerEnter: onEnter, onPointerMove: onMove, onPointerLeave: onLeave, onFocus: onEnter, onBlur: onLeave }
+  const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!onOpen || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    onOpen(e.currentTarget)
+  }
 
   if (!project.href) {
     return (
@@ -255,7 +277,9 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
         href={project.href}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`${project.name} — opens in a new tab`}
+        aria-label={onOpen ? `${project.name}: open preview` : `${project.name} — opens in a new tab`}
+        aria-haspopup={onOpen ? 'dialog' : undefined}
+        onClick={onClick}
         className={shellClass}
         style={shellStyle}
         {...handlers}
@@ -265,7 +289,15 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
     )
   }
   return (
-    <Link href={project.href} aria-label={project.name} className={shellClass} style={shellStyle} {...handlers}>
+    <Link
+      href={project.href}
+      aria-label={onOpen ? `${project.name}: open preview` : project.name}
+      aria-haspopup={onOpen ? 'dialog' : undefined}
+      onClick={onClick}
+      className={shellClass}
+      style={shellStyle}
+      {...handlers}
+    >
       {inner}
     </Link>
   )

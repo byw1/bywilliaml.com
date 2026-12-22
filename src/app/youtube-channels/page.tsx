@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { playSound } from '@/lib/sound'
+import '@/components/youtube/youtube.css'
 
 // Handles verified against youtube.com (each resolves to the named channel);
 // icons are local copies of the channel avatars in public/youtube/.
@@ -22,67 +24,77 @@ const channels = [
 ]
 
 export default function YoutubeChannelsPage() {
-  const [visible, setVisible] = useState(false)
+  const wall = useRef<HTMLUListElement>(null)
 
+  // The wall turns a few degrees toward the pointer. Written as CSS variables
+  // once a frame, so nothing re-renders while the mouse moves.
   useEffect(() => {
-    const timer = setTimeout(() => setVisible(true), 100)
-    return () => clearTimeout(timer)
+    if (!window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return
+    let frame = 0
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const x = e.clientX / window.innerWidth - 0.5
+        const y = e.clientY / window.innerHeight - 0.5
+        wall.current?.style.setProperty('--ry', `${x * 7}deg`)
+        wall.current?.style.setProperty('--rx', `${y * -4}deg`)
+      })
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      cancelAnimationFrame(frame)
+    }
   }, [])
 
   return (
-    <div className="min-h-screen flex flex-col items-center font-light relative overflow-x-hidden w-full bg-black">
-      <div className="absolute top-6 left-6 z-10">
-        <Link
-          href="/about"
-          className="flex items-center gap-2 text-white/70 hover:text-white transition-colors duration-300"
-        >
+    <div className="relative flex min-h-screen w-full flex-col items-center overflow-x-hidden bg-black font-light">
+      <div className="absolute left-6 top-6 z-10">
+        <Link href="/about" className="flex items-center gap-2 rounded text-white/70 transition-colors duration-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
           <ArrowLeft size={20} aria-hidden="true" />
           <span className="text-sm tracking-wide">About</span>
         </Link>
       </div>
 
-      <div
-        className={`flex flex-col items-center max-w-2xl w-full px-5 sm:px-8 py-20 transition-all duration-1000 ease-out ${
-          visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-        }`}
-      >
-        <h1 className="text-2xl sm:text-4xl font-bold text-white mb-2 tracking-tight">YouTube Channels</h1>
-        <p className="text-white/50 text-sm mb-10">channels i watch and recommend</p>
+      <main className="flex w-full max-w-6xl flex-col items-center px-4 pb-24 pt-20 sm:px-10">
+        <h1 className="invite-rise mb-2 text-2xl font-bold tracking-tight text-white sm:text-4xl">YouTube Channels</h1>
+        <p className="invite-rise mb-10 text-sm text-white/60" style={{ animationDelay: '80ms' }}>
+          channels i watch and recommend
+        </p>
 
-        <div className="w-full space-y-3">
-          {channels.map((ch) => (
-            <a
-              key={ch.name}
-              href={ch.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-center gap-4 rounded-2xl bg-white/[0.04] border border-white/[0.06] p-4 sm:p-5 transition-colors hover:bg-white/[0.07] hover:border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <Image
-                src={ch.icon}
-                alt=""
-                width={48}
-                height={48}
-                className="rounded-full shrink-0 border border-white/10"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-3 mb-0.5">
-                  <h3 className="text-white font-medium flex items-center gap-1.5 min-w-0">
-                    <span className="truncate">{ch.name}</span>
-                    <ArrowUpRight
-                      size={14}
-                      className="shrink-0 text-white/30 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white"
-                      aria-hidden="true"
-                    />
-                  </h3>
-                  <span className="text-white/40 text-xs uppercase tracking-widest shrink-0 hidden sm:block">{ch.category}</span>
-                </div>
-                <p className="text-white/50 text-sm truncate sm:whitespace-normal">{ch.description}</p>
-              </div>
-            </a>
-          ))}
+        <div className="yt-stage w-full">
+          <ul ref={wall} className="yt-wall">
+            {channels.map((ch, i) => (
+              <li key={ch.name} className="yt-tile">
+                <a
+                  href={ch.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="yt-tv group"
+                  onPointerEnter={(e) => e.pointerType === 'mouse' && playSound('tick')}
+                  onClick={() => playSound('click')}
+                >
+                  <div className="yt-glass" style={{ '--i': i } as React.CSSProperties}>
+                    <div aria-hidden className="yt-ambient" style={{ backgroundImage: `url(${ch.icon})` }} />
+                    <div aria-hidden className="yt-lines" />
+                    <span className="absolute inset-x-3 top-2 z-[1] flex justify-between font-mono text-[10px] tracking-wider text-emerald-300/90">
+                      <span aria-hidden>CH {String(i + 1).padStart(2, '0')}</span>
+                      <span className="uppercase text-white/75">{ch.category}</span>
+                    </span>
+                    <Image src={ch.icon} alt="" width={64} height={64} className="yt-avatar relative z-[1] size-12 rounded-full border border-white/20 shadow-lg md:size-16" />
+                    <h2 className="relative z-[1] mt-2.5 flex max-w-full items-center gap-1 text-sm font-semibold leading-tight text-white">
+                      {ch.name}
+                      <ArrowUpRight size={13} aria-hidden="true" className="shrink-0 text-white/60 group-hover:text-white" />
+                    </h2>
+                    <p className="relative z-[1] mt-1 line-clamp-2 text-[11px] leading-snug text-white/75">{ch.description}</p>
+                    <span className="sr-only">Opens in a new tab</span>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

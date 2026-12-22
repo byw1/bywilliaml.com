@@ -1,0 +1,187 @@
+/* The wall of screens. Columns angle inward so the wall curves round you. */
+
+.yt-wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.yt-tile:first-child {
+  grid-column: span 2;
+}
+
+.yt-tv {
+  --rot: 0deg;
+  --push: 0px;
+  position: relative;
+  display: block;
+  height: 100%;
+  min-height: 158px;
+  padding: 7px 7px 13px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #35353b, #131316 60%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 18px 30px -12px rgba(0, 0, 0, 0.9);
+  outline: none;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Power light. */
+.yt-tv::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  right: 14px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 6px #34d399;
+}
+.yt-tv:focus-visible {
+  box-shadow:
+    0 0 0 3px #000,
+    0 0 0 5px #fff;
+}
+
+.yt-glass {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 138px;
+  padding: 26px 12px 14px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #060607;
+  text-align: center;
+  animation: yt-on 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 85ms + 200ms);
+}
+/* A tube warming up: a bright line that opens into the picture. */
+@keyframes yt-on {
+  0% {
+    transform: scale(0.1, 0.008);
+    filter: brightness(8);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1, 0.012);
+    filter: brightness(6);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    filter: none;
+    opacity: 1;
+  }
+}
+/* Colour from the channel's own picture, blown up until it's only light. */
+.yt-ambient {
+  position: absolute;
+  inset: -30%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(26px) saturate(1.5) brightness(0.7);
+  opacity: 0.5;
+  transition: opacity 0.4s;
+}
+.yt-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.13), transparent 34%),
+    radial-gradient(90% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55)),
+    repeating-linear-gradient(rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+}
+.yt-tv:hover .yt-ambient,
+.yt-tv:focus-visible .yt-ambient {
+  opacity: 0.75;
+}
+.yt-avatar {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.yt-tv:hover .yt-avatar,
+.yt-tv:focus-visible .yt-avatar {
+  transform: scale(1.12);
+}
+/* One flicker of the picture as you change to it. */
+.yt-tv:hover .yt-lines,
+.yt-tv:focus-visible .yt-lines {
+  animation: yt-flicker 0.35s steps(5);
+}
+@keyframes yt-flicker {
+  0%,
+  40% {
+    background-color: rgba(255, 255, 255, 0.28);
+  }
+  20%,
+  60% {
+    background-color: rgba(0, 0, 0, 0.35);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@media (min-width: 768px) {
+  .yt-stage {
+    perspective: 1300px;
+  }
+  .yt-wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .yt-tile {
+    transform-style: preserve-3d;
+  }
+  .yt-tv {
+    min-height: 200px;
+    transform: translateZ(var(--push)) rotateY(var(--rot));
+  }
+  .yt-glass {
+    min-height: 180px;
+  }
+  .yt-tv:hover,
+  .yt-tv:focus-visible {
+    transform: translateZ(calc(var(--push) + 46px)) rotateY(0deg);
+  }
+  /* The first channel is two columns wide, so each row holds four columns. */
+  .yt-tile:nth-child(1) .yt-tv {
+    --rot: 7deg;
+    --push: 20px;
+  }
+  .yt-tile:nth-child(4n) .yt-tv {
+    --rot: 15deg;
+    --push: 40px;
+  }
+  .yt-tile:nth-child(4n + 5) .yt-tv {
+    --rot: 5deg;
+  }
+  .yt-tile:nth-child(4n + 2) .yt-tv {
+    --rot: -5deg;
+  }
+  .yt-tile:nth-child(4n + 3) .yt-tv {
+    --rot: -15deg;
+    --push: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yt-glass,
+  .yt-tv:hover .yt-lines,
+  .yt-tv:focus-visible .yt-lines {
+    animation: none;
+  }
+  .yt-tv,
+  .yt-avatar,
+  .yt-ambient {
+    transition: none;
+  }
+}

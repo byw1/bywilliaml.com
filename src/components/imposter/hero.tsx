@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown } from 'lucide-react'
 import { GithubMark } from '@/components/charades/github-mark'
@@ -8,6 +9,14 @@ import { ShadeSticker } from './shade-sticker'
 import { AppStoreButton } from './app-store-button'
 import { GITHUB_URL } from './data'
 import type { MascotMood } from './shade-face'
+import type { ShadeHandle } from './shade-scene'
+import { SceneBoundary } from '@/components/games/scene-boundary'
+import { useReducedMotionSetting, useSceneMode } from '@/components/games/use-scene-mode'
+import { playSound } from '@/lib/sound'
+
+// three is a big bundle, so the sticker shows first and the 3D Shade takes over
+// once it has loaded.
+const ShadeScene = dynamic(() => import('./shade-scene'), { ssr: false })
 
 const WHISPERS = ['Too obvious!', 'Sus.', 'One word.', 'It was you.', 'Wait, what?', 'Vote!']
 const POKES: { mood: MascotMood; line: string }[] = [
@@ -18,10 +27,11 @@ const POKES: { mood: MascotMood; line: string }[] = [
 ]
 
 /**
- * Shade, big. Its eyes follow the pointer round the table, it gives a shifty
+ * The flat Shade: shown while the 3D one loads, and instead of it when motion
+ * is reduced or WebGL is missing. Its eyes follow the pointer round the table, it gives a shifty
  * look every few seconds, and a poke gets a reaction, like the app.
  */
-function LiveShade() {
+function FlatShade() {
   const reduced = useReducedMotion()
   const root = useRef<HTMLButtonElement>(null)
   const [look, setLook] = useState(0)
@@ -111,6 +121,122 @@ function LiveShade() {
   )
 }
 
+const TAUNTS = ['Nope!', 'Too slow', 'Missed me', 'Over here', 'Nice try']
+
+/** Shade in 3D. It bolts from the cursor until it runs out of breath. */
+function DodgingShade() {
+  const stage = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const handle = useRef<ShadeHandle | null>(null)
+  const taps = useRef(0)
+  const skipClick = useRef(false)
+  const [family, setFamily] = useState<string | null>(null)
+  const [ready, setReady] = useState(false)
+  const [visible, setVisible] = useState(true)
+  const [tired, setTired] = useState(false)
+  const [say, setSay] = useState<{ n: number; mood: MascotMood; line: string } | null>(null)
+
+  // The card's question mark is drawn on a canvas, so wait for its face.
+  useEffect(() => {
+    let live = true
+    const el = stage.current
+    if (!el) return
+    const display = getComputedStyle(el).getPropertyValue('--font-display').trim() || 'system-ui'
+    void document.fonts
+      .load(`800 100px ${display}`)
+      .catch(() => undefined)
+      .then(() => live && setFamily(display))
+    // Stop rendering frames once the hero has scrolled away.
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: '100px' })
+    io.observe(el)
+    return () => {
+      live = false
+      io.disconnect()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!say) return
+    const t = window.setTimeout(() => setSay(null), 1300)
+    return () => window.clearTimeout(t)
+  }, [say])
+
+  const onReady = useCallback(() => setReady(true), [])
+  const onDodge = useCallback(() => {
+    playSound('whoosh')
+    setSay((p) => ({ n: (p?.n ?? 0) + 1, mood: 'gasp', line: TAUNTS[(p?.n ?? Math.floor(Math.random() * 5)) % TAUNTS.length] }))
+  }, [])
+
+  const poke = () => {
+    handle.current?.poke()
+    playSound('pop')
+    setSay((p) => ({ n: (p?.n ?? 0) + 1, ...POKES[(p?.n ?? Math.floor(Math.random() * 4)) % POKES.length] }))
+  }
+
+  const mood: MascotMood = say?.mood ?? (tired ? 'caught' : 'smirk')
+
+  return (
+    <div ref={stage} className="absolute inset-0">
+      {!ready && <FlatShade />}
+      {family && (
+        // Taller than the stage, so a leap isn't cut off at its edge.
+        <div className="absolute inset-x-0 -bottom-[12%] -top-[30%]">
+          <SceneBoundary fallback={ready ? <FlatShade /> : null}>
+            <ShadeScene
+              family={family}
+              mood={mood}
+              active={visible}
+              trackerRef={button}
+              handleRef={handle}
+              onReady={onReady}
+              onDodge={onDodge}
+              onTired={setTired}
+            />
+          </SceneBoundary>
+          {ready && (
+            <button
+              ref={button}
+              type="button"
+              aria-label="Poke Shade"
+              onPointerDown={(e) => {
+                if (e.pointerType !== 'touch') return
+                // No cursor to run from on a phone, so taps chase instead: two
+                // misses, then one lands.
+                skipClick.current = true
+                taps.current++
+                if (taps.current % 3) handle.current?.dodge()
+                else poke()
+              }}
+              onClick={() => {
+                if (skipClick.current) skipClick.current = false
+                else poke()
+              }}
+              className="absolute left-0 top-0 size-[100px] cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--im-blue)]"
+            />
+          )}
+        </div>
+      )}
+      {ready && say ? (
+        <motion.p
+          key={say.n}
+          initial={{ opacity: 0, y: 10, scale: 0.8 }}
+          animate={{ opacity: [0, 1, 1, 0], y: -24, scale: 1 }}
+          transition={{ duration: 1.2 }}
+          className="im-display pointer-events-none absolute left-1/2 top-[4%] -translate-x-1/2 text-2xl text-[var(--im-lime)]"
+        >
+          {say.line}
+        </motion.p>
+      ) : null}
+    </div>
+  )
+}
+
+function LiveShade() {
+  const mode = useSceneMode()
+  const reduced = useReducedMotionSetting()
+  return mode === '3d' && !reduced ? <DodgingShade /> : <FlatShade />
+}
+
 export function Hero() {
   return (
     <section className="relative flex min-h-[100svh] flex-col overflow-hidden pt-24">
@@ -177,7 +303,7 @@ export function Hero() {
           </a>
         </motion.div>
 
-        <p className="relative z-10 mt-4 text-xs text-white/40">Tip: poke Shade.</p>
+        <p className="relative z-10 mt-4 text-xs text-white/40">Tip: try to catch Shade.</p>
 
         <a href="#how" className="relative z-10 mb-8 mt-auto pt-10 text-white/40 transition hover:text-white" aria-label="How it works">
           <ArrowDown className="animate-bounce" size={22} />

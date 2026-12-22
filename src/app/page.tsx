@@ -12,7 +12,7 @@ import {
   YoutubeAppIcon,
 } from '@/components/ui/social-app-icons'
 import { VerticalImageStack, type CardItem } from '@/components/ui/vertical-image-stack'
-import { User, Code, Play, PenLine } from 'lucide-react'
+import { User, Code, PenLine } from 'lucide-react'
 
 const linkCards: CardItem[] = [
   {
@@ -33,14 +33,6 @@ const linkCards: CardItem[] = [
   },
   {
     id: 3,
-    label: "YouTube",
-    href: "https://youtube.com/@bywilliaml",
-    description: "videos and content",
-    bookClassName: "bg-gradient-to-br from-[#1a0000] to-[#330000] text-white",
-    icon: <Play className="size-5 text-white/60" />,
-  },
-  {
-    id: 4,
     label: "Blog",
     href: "https://bywilliaml.substack.com/archive",
     description: "thoughts and writing",

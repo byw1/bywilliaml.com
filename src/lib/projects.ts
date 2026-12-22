@@ -104,7 +104,7 @@ export const PROJECTS: Project[] = [
     videoAlt: 'A customer texts a question into the Comms inbox and gets an answer from a saved reply. Sample data.',
     story: {
       problem: [
-        'Customers text a business the way they text a friend. But one iMessage number shared by a whole team is a group chat, not a help desk. Two people answer the same message, or nobody does.',
+        'Customers text a business the way they text a friend. But one iMessage number shared by a whole team is a group chat, not a help desk, and it’s easy for two people to answer the same message.',
       ],
       built: [
         { title: 'One inbox for the whole team', body: 'Every conversation is a ticket with an owner, a status and private notes. Replies queue up, so two people never collide.' },
@@ -186,7 +186,7 @@ export const PROJECTS: Project[] = [
     videoAlt: 'A round of Imposter: peek at the secret word, hear a one-word clue from each player, then vote.',
     story: {
       problem: [
-        'Everyone gets the secret word except one person, who has to bluff. It only works if the phone keeps the secret. One different sound or color and the round is over.',
+        'Everyone gets the secret word except one person, who has to bluff. That only works if the phone doesn’t give them away.',
       ],
       built: [
         { title: 'Nothing gives you away', body: 'Every card looks the same. The sound and the buzz are identical, and the card goes face down the instant your thumb lifts.' },
@@ -195,7 +195,7 @@ export const PROJECTS: Project[] = [
         { title: 'Your own topics', body: 'Inside jokes, your town, your group chat. Paste a list from anywhere.' },
       ],
       now: [
-        'Imposter is coming to iPhone, with the same rules as Charades: no ads, no accounts, no signal needed. You can play a round on its page today.',
+        'Imposter is coming to iPhone. Like Charades, it has no ads and no accounts, and it works with no signal. You can play a round on its page today.',
       ],
     },
   },

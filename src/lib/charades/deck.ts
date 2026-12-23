@@ -13,6 +13,15 @@
 export const SCHEMA_VERSION = 1
 export const PAYLOAD_PREFIX = 'D1.'
 export const LINK_PREFIX = 'charades://deck?d='
+/**
+ * Shared deck links: they open the app when it is installed (a universal link,
+ * see src/app/.well-known/apple-app-site-association) and /charades/add when not.
+ */
+export const DECK_PAGE = 'https://bywilliaml.com/charades/add'
+
+export function deckPageLink(payload: string): string {
+  return `${DECK_PAGE}?d=${payload}`
+}
 /** The app's single-code limit; bigger decks go out as a flip of codes. */
 export const QR_PAYLOAD_LIMIT = 2100
 export const QR_PART_LIMIT = 1200

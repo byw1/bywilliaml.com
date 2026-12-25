@@ -6,6 +6,7 @@ import { AlertTriangle, Check, Copy, Download, Link2, Smartphone, Wand2 } from '
 import {
   LINK_PREFIX,
   MAX_QR_PARTS,
+  deckPageLink,
   QR_PAYLOAD_LIMIT,
   buildDeck,
   decodePayload,
@@ -65,7 +66,7 @@ export function DeckMaker() {
       }
       const payload = await encodeDeck(result.deck)
       const pieces =
-        payload.length <= QR_PAYLOAD_LIMIT ? [LINK_PREFIX + payload] : splitForQr(payload).slice(0, MAX_QR_PARTS + 1)
+        payload.length <= QR_PAYLOAD_LIMIT ? [deckPageLink(payload)] : splitForQr(payload).slice(0, MAX_QR_PARTS + 1)
       const codes = pieces.length > MAX_QR_PARTS ? [] : await Promise.all(pieces.map(qr))
       setMade({ deck: result.deck, payload, warnings: result.warnings, codes })
       setPart(0)

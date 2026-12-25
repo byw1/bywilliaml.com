@@ -13,6 +13,7 @@ const PATHS = [
   '/youtube-channels',
   '/charades',
   '/charades/decks',
+  '/charades/gallery',
   '/charades/privacy',
   '/imposter',
   '/imposter/privacy',

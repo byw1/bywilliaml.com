@@ -24,7 +24,10 @@ export function Nav() {
           <Link href="/charades#decks" className="hidden rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-white md:block">
             Decks
           </Link>
-          <Link href="/charades/decks" className="rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-white">
+          <Link href="/charades/gallery" className="rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-white">
+            Gallery
+          </Link>
+          <Link href="/charades/decks" className="hidden rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-white sm:block">
             AI decks
           </Link>
           <a
@@ -58,6 +61,9 @@ export function Footer() {
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-white/60">
           <Link href="/charades/privacy" className="hover:text-white">
             Privacy
+          </Link>
+          <Link href="/charades/gallery" className="hover:text-white">
+            Deck gallery
           </Link>
           <Link href="/charades/decks" className="hover:text-white">
             AI decks

@@ -5,6 +5,7 @@
 
 export const GITHUB_URL = 'https://github.com/byw1/charades'
 export const ISSUES_URL = 'https://github.com/byw1/charades/issues'
+export const SUPPORT_EMAIL = 'support@shifulab.com'
 /** Set once the listing is live; until then the button reads "Coming soon". */
 export const APP_STORE_URL: string | null = null
 export const SKILL_ZIP = '/charades/charades-deck-maker.zip'

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { DexSticker } from './dex-sticker'
 import { GithubMark } from './github-mark'
-import { GITHUB_URL, ISSUES_URL } from './data'
+import { GITHUB_URL } from './data'
 
 export function Wordmark() {
   return (
@@ -68,9 +68,9 @@ export function Footer() {
           <Link href="/charades/decks" className="hover:text-white">
             AI decks
           </Link>
-          <a href={ISSUES_URL} target="_blank" rel="noreferrer" className="hover:text-white">
+          <Link href="/charades/support" className="hover:text-white">
             Support
-          </a>
+          </Link>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="hover:text-white">
             GitHub
           </a>

@@ -363,6 +363,16 @@
   margin-top: 2.5rem;
   color: #fff;
 }
+.cr-prose h3 {
+  margin-top: 1.75rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #fff;
+}
+.cr-prose h3 + p {
+  margin-top: 0.4rem;
+}
 .cr-prose p,
 .cr-prose li {
   color: rgba(255, 255, 255, 0.68);

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { DexSticker } from '@/components/charades/dex-sticker'
-import { GITHUB_URL, ISSUES_URL } from '@/components/charades/data'
+import { GITHUB_URL, SUPPORT_EMAIL } from '@/components/charades/data'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -61,7 +61,7 @@ export default function CharadesPrivacyPage() {
 
           <h2>What stays on your phone</h2>
           <p>
-            The decks you make (including any photos you add to cards), your games, your scores and streak,
+            The decks you make (including any photos you add to cards), your games, your scores
             and your settings are stored on your device only. Nobody else, including us, can see them.
             Deleting the app deletes them.
           </p>
@@ -112,7 +112,7 @@ export default function CharadesPrivacyPage() {
 
           <h2>Contact</h2>
           <p>
-            Questions: open an issue at <a href={ISSUES_URL}>github.com/byw1/charades/issues</a>. The app&apos;s
+            Questions: email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. The app&apos;s
             source code is public at <a href={GITHUB_URL}>github.com/byw1/charades</a>, so anyone can check
             all of the above.
           </p>

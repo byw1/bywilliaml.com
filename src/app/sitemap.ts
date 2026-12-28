@@ -15,6 +15,7 @@ const PATHS = [
   '/charades/decks',
   '/charades/gallery',
   '/charades/privacy',
+  '/charades/support',
   '/imposter',
   '/imposter/privacy',
   '/blackjack',

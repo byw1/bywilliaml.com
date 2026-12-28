@@ -5,7 +5,7 @@ import { Volume2, VolumeX } from 'lucide-react'
 import { playSound, setSoundOn, useSoundOn } from '@/lib/sound'
 
 /** Pages that never make a sound, so the button would only be clutter. */
-const SILENT = ['/admin', '/meet', '/date', '/charades/privacy', '/imposter/privacy']
+const SILENT = ['/admin', '/meet', '/date', '/charades/privacy', '/charades/support', '/imposter/privacy']
 
 export const isSilent = (pathname: string) => SILENT.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 

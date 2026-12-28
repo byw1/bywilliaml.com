@@ -28,13 +28,14 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     ),
   },
   {
-    q: 'Tilting doesn’t work, or it answers on its own. What do I do?',
+    q: 'How do I answer a card? Tilting doesn’t work for me.',
     a: (
       <>
-        Open Settings from the <strong>You</strong> tab and pick another way to answer under{' '}
-        <strong>How you answer</strong>. <strong>Swipe</strong> is up for got it, down to pass, anywhere on the
-        screen. <strong>Tap</strong> is the top half for got it, the bottom half to pass. In tilt mode a swipe
-        still works, and if the motion sensor stops responding, tap takes over by itself.
+        By default you <strong>swipe</strong>: throw the card right if you got it, left to pass, anywhere on the
+        screen. To change it, open Settings from the <strong>You</strong> tab and pick another way under{' '}
+        <strong>How you answer</strong>. <strong>Tilt</strong> is tip the phone down for got it, up to pass, and
+        throwing the card still works. <strong>Tap</strong> is the top half for got it, the bottom half to pass.
+        If the motion sensor stops responding in tilt mode, tap takes over by itself.
       </>
     ),
   },

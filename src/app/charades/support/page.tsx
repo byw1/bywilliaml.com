@@ -80,8 +80,8 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     q: 'Does it need Wi-Fi or an account?',
     a: (
       <>
-        No. Charades works fully offline, with no account, no ads and no tracking. Your decks, games and
-        streak stay on your phone. See the <Link href="/charades/privacy">privacy policy</Link>.
+        No. Charades works fully offline, with no account, no ads and no tracking. Your decks and games
+        stay on your phone. See the <Link href="/charades/privacy">privacy policy</Link>.
       </>
     ),
   },

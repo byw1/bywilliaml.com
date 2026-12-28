@@ -61,7 +61,7 @@ export default function CharadesPrivacyPage() {
 
           <h2>What stays on your phone</h2>
           <p>
-            The decks you make (including any photos you add to cards), your games, your scores and streak,
+            The decks you make (including any photos you add to cards), your games, your scores
             and your settings are stored on your device only. Nobody else, including us, can see them.
             Deleting the app deletes them.
           </p>
